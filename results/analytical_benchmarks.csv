@@ -1,0 +1,5 @@
+case,design,design_radius,effective_premium,analytical_initial_amount,analytical_initial_fraction,analytical_worst_case_ce
+A,nonrobust_analytical,0,0.07,1.6982796837098892,0.01698279683709889,103.1067033953517
+A,robust_analytical,0.02,0.05,1.213056916935635,0.012130569169356351,103.0767033953517
+B,nonrobust_analytical,0,0.08,42.666666666666664,0.42666666666666664,103.77622026789153
+B,robust_analytical,0.08,0.0,0.0,0.0,102.02013400267558

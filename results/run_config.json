@@ -1,0 +1,84 @@
+{
+  "mode": "full",
+  "primary_seed": 516,
+  "mc_seed": 2026516,
+  "torch_version": "2.7.1+cpu",
+  "numpy_version": "2.3.5",
+  "matplotlib_version": "3.10.8",
+  "python_version": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "dtype": "float64",
+  "device": "cpu",
+  "torch_threads": 1,
+  "settings": {
+    "adam_steps": 220,
+    "batch": 128,
+    "polish_points": 640,
+    "lbfgs_steps": 120,
+    "head_steps": 4,
+    "paths": 120000,
+    "steps": 64,
+    "time_nodes": 31,
+    "wealth_nodes": 49,
+    "mc_interp_nodes": 321,
+    "repeats": 3
+  },
+  "train_box": [
+    60.0,
+    140.0
+  ],
+  "width": 32,
+  "hidden_layers": 2,
+  "learning_rate": 0.003,
+  "head_fd_epsilon": 0.0001,
+  "head_svd_rcond": 1e-08,
+  "sobol_seed_offset": 10000,
+  "denom_floor": 1e-12,
+  "sweep_radii": [
+    0,
+    0.02,
+    0.04,
+    0.06,
+    0.07,
+    0.075,
+    0.079,
+    0.08,
+    0.081,
+    0.09,
+    0.1
+  ],
+  "outside_audit_bands": [
+    [
+      40,
+      59.5
+    ],
+    [
+      140.5,
+      180
+    ]
+  ],
+  "mc_inference": "paired influence-function delta method",
+  "markets": [
+    {
+      "case": "A",
+      "mu": 0.1,
+      "r": 0.03,
+      "sigma": 0.2,
+      "radius": 0.02,
+      "gamma": 1.0,
+      "T": 1.0,
+      "x0": 100.0
+    },
+    {
+      "case": "B",
+      "mu": 0.1,
+      "r": 0.02,
+      "sigma": 0.25,
+      "radius": 0.08,
+      "gamma": 3.0,
+      "T": 1.0,
+      "x0": 100.0
+    }
+  ],
+  "independence": "IID paths; common shocks across policies and scenarios"
+}
