@@ -2,13 +2,19 @@
 
 **Analytical benchmarks and a PINN solver · Stony Brook University · AMS 516 · Topic 14**
 
-How does uncertainty about a stock’s expected return change the optimal allocation? The assigned mild case cuts the initial stock amount from **1.698280 to 1.213057** wealth units. In the severe case the stock’s lowest plausible drift equals the bank rate. The optimal allocation is **zero** and the investor earns risk-free interest. A physics-informed neural network (PINN) checks the value and recovers nonzero policies below the exit threshold.
+How much of an initial 100 should an investor put in stock when its expected return is uncertain? **Benchmark A** cuts the initial stock amount from **1.6983 to 1.2131**, a 28.57% reduction in its stock holding. **Severe case B** cuts its stock share from **42.67% to 0%**. B’s lowest plausible stock drift equals its bank rate. Each chosen rule is then evaluated in both a nominal market and a stressed market. A physics-informed neural network (PINN) provides an independent numerical check of the robust formula.
 
-[Editable English presentation with speaker notes](slides/AMS516_Topic14_Slides.pptx) · [Single-file Python experiment](ams516_topic14.py) · [Full-run results](results/)
+[Editable PowerPoint with speaker notes](slides/AMS516_Topic14_Slides.pptx) · [Slides as PDF](slides/AMS516_Topic14_Slides.pdf) · [Figures and full-precision tables](slides/AMS516_Results_Appendix.pdf)
 
-## Run the experiment
+## Run in one Jupyter cell
 
-Use Python 3.12. The experiment runs on CPU and uses no external data. In Windows PowerShell, open the repository folder in VS Code and create an environment.
+Open the **single Python file** on GitHub, click **Raw**, and copy its entire contents. Paste everything into one empty Python code cell in Jupyter and press **Shift+Enter**. The cell runs the self-test, trains the networks and simulates 120,000 paths with 64 time steps. It displays five figures and six tables and writes the data and figures to `ams516_results/full/`. It creates that folder in the current working directory. [Single Python file](ams516_topic14.py)
+
+The downloadable notebook already contains that exact cell and its full-run output. You can open it to inspect the results or rerun the cell. Both entry points run on CPU and generate all inputs internally. The cell installs any missing NumPy, Matplotlib and PyTorch packages into the active kernel, which requires internet access for the installation. To use the smaller simulation, change `NOTEBOOK_MODE = "full"` to `"quick"` near the top of the cell. [Executed one-cell notebook](AMS516_Topic14.ipynb) · [Full-run files](results/)
+
+## Run as a Python script
+
+The tested interpreter is Python 3.12. In Windows PowerShell, open the repository folder in VS Code and create an environment.
 
 ~~~powershell
 py -3.12 -m venv .venv
@@ -24,7 +30,7 @@ python ams516_topic14.py --mode quick
 python ams516_topic14.py --mode full
 ~~~
 
-In Jupyter, select a kernel using the same environment and run any of these commands in a cell. If the environment needs a kernel, install it with `python -m pip install ipykernel`.
+If you have the repository on disk, you can also run the script from Jupyter using a kernel in the same environment.
 
 ~~~python
 %run ./ams516_topic14.py --self-test
@@ -32,7 +38,7 @@ In Jupyter, select a kernel using the same environment and run any of these comm
 %run ./ams516_topic14.py --mode full
 ~~~
 
-Quick writes `results_quick/`. Full writes `results/`. Use `--output another_directory` for a separate run and `--seed 516` to select the primary seed. Importing the module does not run training. A clean Linux virtual environment ran installation, the self-test and both CLI modes. A Jupyter kernel executed the same three `%run` entries. The executed environment used Python 3.12.14, PyTorch 2.7.1+cpu, NumPy 2.3.5 and Matplotlib 3.10.8. Last floating-point digits can depend on the platform. [Run configuration](results/run_config.json)
+For the script entry point, quick mode writes `results_quick/` and full mode writes `results/`. Use `--output another_directory` to select the output folder or `--seed` to set the primary seed. The published run used Python 3.12.14, PyTorch 2.7.1+cpu, NumPy 2.3.5 and Matplotlib 3.10.8. A fresh Jupyter kernel reproduced the full results from one pasted cell in an empty directory. A separate command-line full run produced identical raw CSVs and PNGs. Last floating-point digits can depend on the platform. [Run configuration](results/run_config.json)
 
 ## Assignment and experiment design
 
@@ -45,7 +51,7 @@ Quick writes `results_quick/`. Full writes `results/`. Use `--output another_dir
 
 The project description supplies the model and cases below. Its Topic 14 text mentions analytical checks for PINN implementations. No separate deadline, repository requirement or slide count was found in that PDF. The 11-radius sweep, multi-seed study, paired confidence intervals, single-source packaging, presentation and GitHub delivery are additions requested for this project. Course PDFs are excluded from the repository.
 
-| Input | A · mild ambiguity | B · severe ambiguity |
+| Input | A · mild ambiguity (benchmark) | B · severe ambiguity (stress test) |
 |---|---:|---:|
 | Stock drift $\mu$ | 0.10 | 0.10 |
 | Bank rate $r$ | 0.03 | 0.02 |
@@ -104,6 +110,8 @@ The training box is $t\in[0,1]$, $x\in[60,140]$. For every fit we evaluate an in
 
 Case A’s initial non-robust and robust amounts are 1.698280 and 1.213057. Case B’s non-robust fraction is 42.6667%, and its assigned robust fraction is 0%. The table uses primary seed 516, the full independent training-box grid and absolute errors. B policy errors are raw fractions on a 0–1 scale. Residuals use the unscaled $Q$ representation of each case.
 
+[Initial holdings and percentage of the original stock position removed](results/case_ab_initial_positions.png) · [Matched formula and PINN values at full precision](results/pinn_precision.csv)
+
 | Case | Radius (pp) | Policy unit | Max absolute CE error | Max absolute policy error | RMS residual | Valid derivatives |
 |---|---|---|---|---|---|---|
 | A | 2 | wealth units | 2.842e-14 | 4.441e-16 | 2.891e-16 | 100% |
@@ -116,11 +124,13 @@ All 33,759 independent evaluations across 11 fits, including 17,050 extrapolatio
 
 Across seeds 516, 517 and 518, A’s maximum in-box policy error was 4.441e-16 wealth units in every run. In B the corresponding fraction errors ranged from 8.327e-17 to 1.110e-16 at 4 points and from 1.735e-18 to 2.602e-18 at 7.9 points. These errors approach floating-point roundoff. For these constant-coefficient problems the residual correction happens to be constant after the known bank term is removed. The output layer can represent it exactly. Accuracy on the finite grid does not establish global accuracy for other wealth levels, utilities or stochastic coefficients. [A stock amount over time](results/case_a_policy.png) · [Underlying A curve](results/case_a_policy.csv)
 
-## Experiment 2 · B’s exit threshold
+## Experiment 2 · B’s exit threshold and a comparison with benchmark A
 
 Only $\bar\theta$ changes. The analytical sweep uses 0, 2, 4, 6, 7, 7.5, 7.9, 8, 8.1, 9 and 10 percentage points. The trained radii are exactly 0, 4, 7.9 and 8 points. At 4 points the robust PINN fraction is **21.3333%**. At 7.9 points it is **0.5333%**, with CE **102.020406**. The analytical and learned shares are both zero at the threshold.
 
 The boundary is $|\mu-r|=8$ percentage points. At the threshold the worst drift for a long position equals the bank rate. A short position is hurt by the upper drift endpoint. At 8.1, 9 and 10 points, the analytical policy stays flat. The model determines the boundary and the exact zero branch. The PINN independently checks the value and the magnitude of the allocations below the threshold. [Radius sweep and trained points](results/case_b_radius.csv) · [Chart with threshold detail](results/case_b_radius.png)
+
+An additional comparison evaluates the analytical rule in **both A and B at the same eleven radii**. Each curve varies only its own radius and chooses a new holding at every point. The vertical axis is the share of that case’s original stock position kept. At a common radius of two percentage points, A keeps 71.43% of its original 1.6983, while B keeps 75% of its original 42.6667 and invests 32 out of 100. A reaches its bank rate at seven points and B at eight. Because the bank rate, volatility and utility also differ between the assigned cases, this within-case sweep isolates the effect of changing the radius. [Cross-case sensitivity chart](results/case_ab_uncertainty.png) · [All 22 holdings and units](results/case_ab_uncertainty.csv)
 
 ## Experiment 3 · Nominal and stressed markets
 
@@ -137,7 +147,7 @@ C_A=X_0 e^{rT}+T[h(m-r)-\tfrac12\gamma\sigma^2h^2],\qquad
 C_B=X_0\exp\{T[r+\alpha(m-r)-\tfrac12\gamma\sigma^2\alpha^2]\}.
 $$
 
-“Exact” in the table means this policy-specific formula. The learned strategy has a simulation estimate only. Every row compares strategies in the same market.
+“Exact” in the table means this policy-specific formula. The learned strategy has a simulation estimate only. Read **across** a row to compare rules in one market. Read **down** a rule’s column within a case to see what happens when only the evaluation market changes. For example, B’s fixed 42.67% rule has exact CE 103.776220 in the nominal market and 100.293764 under stress. The zero-stock rule has exact CE 102.020134 in both.
 
 | Case | Market | Exact CE, non-robust | Exact CE, robust | MC CE, non-robust | MC CE, robust | MC CE, robust PINN |
 |---|---|---|---|---|---|---|
@@ -160,6 +170,8 @@ The A stress interval excludes zero and covers the analytical gain of 0.005 weal
 ## Files
 
 - `ams516_topic14.py` contains the benchmarks, checks, training, evaluation, simulation and plotting. Every plotted series is reread from the exported CSV.
-- `slides/AMS516_Topic14_Slides.pptx` contains 20 editable, widescreen English slides with speaker notes. Equations are editable text with superscripts and subscripts. Tables and explanatory diagrams are native PowerPoint objects. The two experimental curves use embedded high-resolution figures.
+- `AMS516_Topic14.ipynb` contains the complete Python source in a single code cell with its executed figures and tables.
+- The [English slides](slides/AMS516_Topic14_Slides.pptx) contain 15 main slides followed by seven backup slides on the derivation, PINN accuracy, all twelve outcomes, sampling uncertainty and sources. All 22 slides have English speaker notes. Equations and tables are editable. The five experimental figures are embedded from the full run. The [seven-page results appendix](slides/AMS516_Results_Appendix.pdf) contains the data tables with extra digits for numerical comparison.
+- `results/` contains 15 CSV tables, five charts in both PNG and vector PDF, and one run configuration.
 - `results/analytical_benchmarks.csv` gives initial amounts, fractions and each design’s own worst-case CE. `results/scenario_performance.csv` instead compares strategies under common specified drifts.
 - `results/run_config.json` records the formal settings, packages, device and seeds. `training_counts.csv` records each fitted network. `grid_values.csv` allows independent recomputation of all grid error summaries.
