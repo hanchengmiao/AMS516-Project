@@ -1,46 +1,96 @@
 # Robust Portfolio Choice under Drift Uncertainty
 
-**Analytical benchmarks and a PINN solver · Stony Brook University · AMS 516 · Topic 14**
+**Hancheng Miao · Stony Brook University · AMS 516 · Topic 14**
 
-How much of an initial 100 should an investor put in stock when its expected return is uncertain? **Benchmark A** cuts the initial stock amount from **1.6983 to 1.2131**, a 28.57% reduction in its stock holding. **Severe case B** cuts its stock share from **42.67% to 0%**. B’s lowest plausible stock drift equals its bank rate. Each chosen rule is then evaluated in both a nominal market and a stressed market. A physics-informed neural network (PINN) provides an independent numerical check of the robust formula.
+With 100 to invest for one year, how much should go into a stock when its estimated average return of 10% could be wrong? The investor can put the rest in an interest-bearing bank account. **A is the course benchmark** for checking the numerical solver. **B is the stress test** for what happens when the stock’s advantage over the bank disappears.
 
-[Editable PowerPoint with speaker notes](slides/AMS516_Topic14_Slides.pptx) · [Slides as PDF](slides/AMS516_Topic14_Slides.pdf) · [Figures and full-precision tables](slides/AMS516_Results_Appendix.pdf)
+[Read the slides (PDF)](slides/AMS516_Topic14_Slides.pdf) · [Download the editable PowerPoint](slides/AMS516_Topic14_Slides.pptx) · [Inspect the results appendix (PDF)](slides/AMS516_Results_Appendix.pdf) · [Open the executed notebook](AMS516_Topic14.ipynb) · [Copy the single Python file](ams516_topic14.py)
+
+## How much goes into stock?
+
+Each entry is **money in stock out of the same initial 100**. Read across a row to change the allowed error in the expected stock return while keeping the investor, bank rate and volatility fixed. Read down a column to compare the two investors at the same error radius. A percentage point (pp) measures a difference between rates.
+
+| Stock amount out of 100 | 0 pp | 2 pp | 8 pp | Exit radius |
+| --- | ---: | ---: | ---: | ---: |
+| A · benchmark | 1.6983 | **1.2131** | 0 | 7 pp |
+| B · stress test | 42.6667 | 32.0000 | **0** | 8 pp |
+
+The bold entries are the assigned robust cases. At zero radius, both investors trust the 10% estimate. A moves **0.4852** from stock to the bank. Dividing by the initial wealth of 100 gives a **0.4852 pp** drop in stock weight. Dividing by A’s original stock holding of 1.6983 gives a **28.57%** reduction. At the same 2 pp radius B still invests 32. At 8 pp both invest zero. The two cases also differ in utility, bank rate and volatility, so the effect of changing the radius is measured within each row. [All eleven radii for each case](results/case_ab_uncertainty.csv)
+
+## Why would B give up a stock that earns as much as the bank?
+
+Imagine giving up the risky strategy in exchange for one guaranteed payment at year-end. What payment would make this investor indifferent? That amount is the **certainty equivalent (CE)**. Score each possible ending wealth with the investor’s utility, average the scores, and convert that average back to one sure amount. In symbols, $U(\mathrm{CE})=\mathbb{E}[U(X_T)]$.
+
+In B’s stressed market the stock and the bank both have a 2% annual expected growth rate. Both rules have the **same theoretical mean ending wealth**. Stock prices still fluctuate, so the two rules differ in risk. These are analytical values for fixed strategies.
+
+| B policy at 2% stock drift | Theoretical mean | Theoretical standard deviation | Exact CE |
+| --- | ---: | ---: | ---: |
+| Keep 42.67% in stock | 102.0201 | 10.9132 | 100.2938 |
+| Hold everything in the bank | 102.0201 | 0.0000 | 102.0201 |
+
+The stock-holding investor values the risky outcome like a sure **100.2938**. All-bank wealth is a sure **102.0201**. Their difference of **1.7264** measures the improvement in CE. Both strategies have the same expected ending wealth. The sample means and sample standard deviations from Monte Carlo are reported separately in the [results appendix](slides/AMS516_Results_Appendix.pdf).
+
+## What changes when we change the market after choosing a rule?
+
+The 8 pp radius in B determines which drift estimates its robust rule must allow. The 2% drift is the assumed average stock return in one evaluation market. Keep each rule fixed across the columns. Compare down a column to score both rules for the same investor under the same market conditions.
+
+| B policy fixed for both markets | Nominal drift of 10% · exact CE | Stressed drift of 2% · exact CE |
+| --- | ---: | ---: |
+| Keep 42.67% in stock | 103.7762 | 100.2938 |
+| Hold everything in the bank | 102.0201 | 102.0201 |
+
+Below, positive values favor the robust rule. These four differences are computed from exact CE values in the **same market**, in units of year-end wealth. The nominal result measures the opportunity cost if the original estimate proves correct.
+
+| Robust CE minus non-robust CE | Nominal market | Stressed market |
+| --- | ---: | ---: |
+| A · benchmark | -0.0050 | +0.0050 |
+| B · stress test | -1.7561 | +1.7264 |
+
+Monte Carlo evaluates the non-robust formula, robust formula and robust PINN on shared random shocks. The robust formula and the robust PINN implement the same economic strategy. Estimates based on the learned rule are labeled Monte Carlo (MC). Paired 95% confidence intervals quantify simulation sampling error. [All twelve simulated outcomes](results/scenario_performance.csv) · [Paired differences and intervals](results/paired_ce.csv)
+
+## Which results does the network check?
+
+A physics-informed neural network (PINN) learns a value function from the control equation. At a given time and wealth, its derivatives give the stock holding. Each fit is compared against its own case’s formula at the same radius, time and wealth. A checks the amount held over time. B checks the stock fraction when the investor is close to leaving the stock entirely.
+
+In B, a radius of 7.9 pp puts the lowest stock drift at 2.1%, just above the 2% bank rate. The network recovers **0.5333% of wealth in stock**. At the assigned 8 pp radius the lowest drift equals the bank rate. A long position takes price risk without a worst-case premium, and a short can face an 18% drift. The mathematical control formula sets the holding to zero. The 7.9 pp result checks a genuinely positive learned holding close to that threshold. [A amount over time](results/case_a_policy.png) · [B fraction and threshold detail](results/case_b_radius.png) · [Matched full-precision values](results/pinn_precision.csv)
 
 ## Run in one Jupyter cell
 
-Open the **single Python file** on GitHub, click **Raw**, and copy its entire contents. Paste everything into one empty Python code cell in Jupyter and press **Shift+Enter**. The cell runs the self-test, trains the networks and simulates 120,000 paths with 64 time steps. It displays five figures and six tables and writes the data and figures to `ams516_results/full/`. It creates that folder in the current working directory. [Single Python file](ams516_topic14.py)
+Open the Python file, click **Raw**, copy the whole file into one empty Python code cell, and press **Shift+Enter**. The cell runs the self-test, trains the networks, simulates wealth and shows the classroom results inline. It writes its exports to `ams516_results/full/` under the notebook’s current working directory. The supplied notebook contains the same code in a single executable cell and includes the saved full-run results. [Single Python file](ams516_topic14.py) · [Executed notebook](AMS516_Topic14.ipynb)
 
-The downloadable notebook already contains that exact cell and its full-run output. You can open it to inspect the results or rerun the cell. Both entry points run on CPU and generate all inputs internally. The cell installs any missing NumPy, Matplotlib and PyTorch packages into the active kernel, which requires internet access for the installation. To use the smaller simulation, change `NOTEBOOK_MODE = "full"` to `"quick"` near the top of the cell. [Executed one-cell notebook](AMS516_Topic14.ipynb) · [Full-run files](results/)
+The experiment runs on CPU and generates its inputs. The first execution installs any missing NumPy, Matplotlib and PyTorch packages in the active kernel, which requires internet access. For a smaller run, set `NOTEBOOK_MODE = "quick"` near the top of the cell. A standalone script can also be run with `%run ./ams516_topic14.py --mode full` if the file is in the working directory.
 
-## Run as a Python script
+### Run from a terminal or VS Code
 
-The tested interpreter is Python 3.12. In Windows PowerShell, open the repository folder in VS Code and create an environment.
+The tested interpreter is Python 3.12. From the repository folder, create and activate a virtual environment. In Windows PowerShell, use these commands.
 
-~~~powershell
+```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-~~~
+```
 
-Select `.venv` with **Python: Select Interpreter** in VS Code. On Linux or macOS use `python3.12 -m venv .venv` and `source .venv/bin/activate`. For the tested CPU build on Windows or Linux, install the CPU wheel first with `python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1`. Then, from the repository root, run the following commands.
+On macOS or Linux, use `python3.12 -m venv .venv` followed by `source .venv/bin/activate`. Select the environment as the interpreter in VS Code. On Windows or Linux, the tested CPU build of PyTorch can be installed first with `python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1`. Run the self-test before the quick and full experiments.
 
-~~~shell
+```shell
 python -m pip install -r requirements.txt
 python ams516_topic14.py --self-test
 python ams516_topic14.py --mode quick
 python ams516_topic14.py --mode full
-~~~
+```
 
-If you have the repository on disk, you can also run the script from Jupyter using a kernel in the same environment.
+For the script, the default quick and full output directories are `results_quick/` and `results/`. Use `--output` to select another directory. The full run used 120,000 paths, 64 time steps and a fixed primary seed of 516. The two cases share shocks across policies and markets. The configuration records the seeds, package versions and numerical settings. Last floating-point digits can vary by platform. [Full-run configuration](results/run_config.json)
 
-~~~python
-%run ./ams516_topic14.py --self-test
-%run ./ams516_topic14.py --mode quick
-%run ./ams516_topic14.py --mode full
-~~~
+## How to trace a number
 
-For the script entry point, quick mode writes `results_quick/` and full mode writes `results/`. Use `--output another_directory` to select the output folder or `--seed` to set the primary seed. The published run used Python 3.12.14, PyTorch 2.7.1+cpu, NumPy 2.3.5 and Matplotlib 3.10.8. A fresh Jupyter kernel reproduced the full results from one pasted cell in an empty directory. A separate command-line full run produced identical raw CSVs and PNGs. Last floating-point digits can depend on the platform. [Run configuration](results/run_config.json)
+| File | What to look for |
+|---|---|
+| [Presentation data](results/presentation_data.json) | The initial holdings, common-radius comparison, B’s theoretical moments, fixed-rule market comparison, solver checks and source curves used for the presentation. |
+| [Statistics in long format](results/report_data.csv) | Case, strategy design radius, policy, evaluation drift, method, statistic, units and exact or simulated status. |
+| [Design benchmarks](results/analytical_benchmarks.csv) | Each design’s own optimal value in its own worst case. Use the common-market evaluation files for a market-by-market comparison. |
+| [Simulation results](results/scenario_performance.csv) | Terminal means, standard deviations, CE estimates, and exact CE where available for an analytical policy. |
+| [Grid diagnostics](results/grid_diagnostics.csv) | Errors, residuals, derivative signs and extrapolation checks for each fitted model. |
 
-## Assignment and experiment design
+## Course model and numerical details
 
 | Course source | Verified material |
 |---|---|
@@ -49,7 +99,7 @@ For the script entry point, quick mode writes `results_quick/` and full mode wri
 | `2pinn.pdf`, PDF pp. 21–24 | Network approximation, collocation, automatic differentiation, the PDE residual and squared-residual loss. This is the supplied PINN lecture file. |
 | `516_homework2.pdf`, PDF pp. 6–8 | A separate log-utility portfolio example uses an analytical fraction, simulated wealth and a comparison with a learned policy. This project uses that evaluation pattern with the Topic 14 utilities and parameters. |
 
-The project description supplies the model and cases below. Its Topic 14 text mentions analytical checks for PINN implementations. No separate deadline, repository requirement or slide count was found in that PDF. The 11-radius sweep, multi-seed study, paired confidence intervals, single-source packaging, presentation and GitHub delivery are additions requested for this project. Course PDFs are excluded from the repository.
+The course supplies the model and both parameter sets. The common-radius table, additional trained radii, repeated seeds and paired simulation intervals are project extensions.
 
 | Input | A · mild ambiguity (benchmark) | B · severe ambiguity (stress test) |
 |---|---:|---:|
@@ -61,7 +111,10 @@ The project description supplies the model and cases below. Its Topic 14 text me
 | Risk aversion $\gamma$ | 1 | 3 |
 | $T,\ X_0$ | 1 year, 100 | 1 year, 100 |
 
-## Model and analytical solution
+The symbol δ in the presentation denotes the assignment’s drift radius. The chosen drift deviation θ can vary over time inside that radius. Volatility σ sets the magnitude of random price fluctuations at any given drift. The two risk-aversion parameters belong to different utility functions.
+
+<details>
+<summary>Wealth model, worst drift and analytical stock rules</summary>
 
 The investor selects a dynamic stock amount $\pi_t$. The stock fraction is $\alpha_t=\pi_t/X_t$. Brownian shocks model price risk. An adverse market chooses a progressively varying $\theta_t\in[-\bar\theta,\bar\theta]$, which changes the expected stock return while volatility stays fixed. Equation (24) in the assignment omits bank interest, while HJB (26) includes $rxV_x$. We follow (26) and simulate undiscounted wealth.
 
@@ -69,6 +122,8 @@ $$
 dX_t=[rX_t+\pi_t(\mu+\theta_t-r)]dt+\sigma\pi_t\,dW_t,\qquad
 V(t,x)=\sup_\pi\inf_\theta\mathbb E_{t,x}[U(X_T)],\quad V(T,x)=U(x).
 $$
+
+An all-bank portfolio ends at $X_0 e^{rT}$. For each candidate portfolio rule, evaluate its expected utility at the least favorable allowed drift. Then choose the rule with the highest of these scores. Individual stock paths can still lose money.
 
 Let $a=\mu-r$. Because $V_x>0$, the minimizing drift deviation is $-\bar\theta$ for a long stock position and $+\bar\theta$ for a short. Every drift gives the same result for a zero stock position. After minimization the remaining Hamiltonian is
 
@@ -91,7 +146,10 @@ For $C=U^{-1}(V)$ and $\tau=T-t$ the two closed forms follow separately.
 
 The self-test substitutes both solutions into the transformed PDE and the original endpoint HJBI, checks terminal data, amount/fraction conversion, zero-exposure compounding and threshold behavior, and exhaustively searches a grid of 120,001 stock amounts. At $t=0.37$, the long and synthetic short optima are approximately $\pm1.226597$ and the numerical grid selects $\pm1.226600$. The flat optimizer is exactly zero. [Endpoint search](results/optimizer_search.csv)
 
-## How the PINN is trained and checked
+</details>
+
+<details>
+<summary>PINN training, independent checks and limits</summary>
 
 For A set $Q=C$, $k=\gamma$. For B set $Q=\log(C/X_0)$, $k=\gamma-1$. In both cases $V$ is a negative constant times $e^{-kQ}$. Thus $V_x=(-kV)Q_x$ and $-V_{xx}=(-kV)D$ for $D=kQ_x^2-Q_{xx}$. Division of the reduced equation by $-kV$ gives the common residual and feedback.
 
@@ -106,33 +164,14 @@ The only training objective is the mean of $(R/s)^2$. Full mode uses 220 fresh b
 
 The training box is $t\in[0,1]$, $x\in[60,140]$. For every fit we evaluate an independent 31 × 49 in-box grid and two exterior bands $[40,59.5]$ and $[140.5,180]$, with 31 times and 25 wealth points per band. A training floor of $10^{-12}$ guards $D$ for nonzero $b$. Evaluation reports the raw $Q_x$, $D$, nonfinite counts and the number of points that would need the floor. When $b=0$, the risky term and the policy are set to zero before division. Both signs are still checked.
 
-## Experiment 1 · Analytical and learned feedback
-
-Case A’s initial non-robust and robust amounts are 1.698280 and 1.213057. Case B’s non-robust fraction is 42.6667%, and its assigned robust fraction is 0%. The table uses primary seed 516, the full independent training-box grid and absolute errors. B policy errors are raw fractions on a 0–1 scale. Residuals use the unscaled $Q$ representation of each case.
-
-[Initial holdings and percentage of the original stock position removed](results/case_ab_initial_positions.png) · [Matched formula and PINN values at full precision](results/pinn_precision.csv)
-
-| Case | Radius (pp) | Policy unit | Max absolute CE error | Max absolute policy error | RMS residual | Valid derivatives |
-|---|---|---|---|---|---|---|
-| A | 2 | wealth units | 2.842e-14 | 4.441e-16 | 2.891e-16 | 100% |
-| B | 0 | fraction of wealth | 5.684e-14 | 2.220e-16 | 4.217e-18 | 100% |
-| B | 4 | fraction of wealth | 5.684e-14 | 8.327e-17 | 2.888e-18 | 100% |
-| B | 7.9 | fraction of wealth | 5.684e-14 | 1.735e-18 | 2.680e-18 | 100% |
-| B | 8 | fraction of wealth | 5.684e-14 | 0 | 2.135e-18 | 100% |
-
-All 33,759 independent evaluations across 11 fits, including 17,050 extrapolation points, passed both shape checks. Training floor hits, evaluation points that would trigger the floor, and nonfinite evaluation counts were all zero. On the exterior grid the smallest $Q_x$ was 5.556e-03, the smallest $D$ was 9.259e-05 and the largest absolute CE error was 8.527e-14. [Pointwise values and derivatives](results/grid_values.csv) · [Grid summaries](results/grid_diagnostics.csv) · [Training guard counts](results/training_counts.csv)
+All 33,759independent evaluations across 11 fits, including 17,050 extrapolation points, passed both shape checks. Training floor hits, evaluation points that would trigger the floor, and nonfinite evaluation counts were all zero. On the exterior grid the smallest $Q_x$ was 5.556e-03, the smallest $D$ was 9.259e-05 and the largest absolute CE error was 8.527e-14. [Pointwise values and derivatives](results/grid_values.csv) · [Grid summaries](results/grid_diagnostics.csv) · [Training guard counts](results/training_counts.csv)
 
 Across seeds 516, 517 and 518, A’s maximum in-box policy error was 4.441e-16 wealth units in every run. In B the corresponding fraction errors ranged from 8.327e-17 to 1.110e-16 at 4 points and from 1.735e-18 to 2.602e-18 at 7.9 points. These errors approach floating-point roundoff. For these constant-coefficient problems the residual correction happens to be constant after the known bank term is removed. The output layer can represent it exactly. Accuracy on the finite grid does not establish global accuracy for other wealth levels, utilities or stochastic coefficients. [A stock amount over time](results/case_a_policy.png) · [Underlying A curve](results/case_a_policy.csv)
 
-## Experiment 2 · B’s exit threshold and a comparison with benchmark A
+</details>
 
-Only $\bar\theta$ changes. The analytical sweep uses 0, 2, 4, 6, 7, 7.5, 7.9, 8, 8.1, 9 and 10 percentage points. The trained radii are exactly 0, 4, 7.9 and 8 points. At 4 points the robust PINN fraction is **21.3333%**. At 7.9 points it is **0.5333%**, with CE **102.020406**. The analytical and learned shares are both zero at the threshold.
-
-The boundary is $|\mu-r|=8$ percentage points. At the threshold the worst drift for a long position equals the bank rate. A short position is hurt by the upper drift endpoint. At 8.1, 9 and 10 points, the analytical policy stays flat. The model determines the boundary and the exact zero branch. The PINN independently checks the value and the magnitude of the allocations below the threshold. [Radius sweep and trained points](results/case_b_radius.csv) · [Chart with threshold detail](results/case_b_radius.png)
-
-An additional comparison evaluates the analytical rule in **both A and B at the same eleven radii**. Each curve varies only its own radius and chooses a new holding at every point. The vertical axis is the share of that case’s original stock position kept. At a common radius of two percentage points, A keeps 71.43% of its original 1.6983, while B keeps 75% of its original 42.6667 and invests 32 out of 100. A reaches its bank rate at seven points and B at eight. Because the bank rate, volatility and utility also differ between the assigned cases, this within-case sweep isolates the effect of changing the radius. [Cross-case sensitivity chart](results/case_ab_uncertainty.png) · [All 22 holdings and units](results/case_ab_uncertainty.csv)
-
-## Experiment 3 · Nominal and stressed markets
+<details>
+<summary>Simulation, fixed-policy CE and paired confidence intervals</summary>
 
 Non-robust analytical, robust analytical and robust PINN strategies see identical shocks on each of 120,000 independent paths, in both scenarios. There are 64 time steps and Monte Carlo seed 2026516. Nominal drift is $\mu$. The nonnegative exposures in the assigned cases face a stress drift $m=\mu-\bar\theta$, giving 8% in A and 2% in B. A short would face the opposite endpoint.
 
@@ -147,31 +186,6 @@ C_A=X_0 e^{rT}+T[h(m-r)-\tfrac12\gamma\sigma^2h^2],\qquad
 C_B=X_0\exp\{T[r+\alpha(m-r)-\tfrac12\gamma\sigma^2\alpha^2]\}.
 $$
 
-“Exact” in the table means this policy-specific formula. The learned strategy has a simulation estimate only. Read **across** a row to compare rules in one market. Read **down** a rule’s column within a case to see what happens when only the evaluation market changes. For example, B’s fixed 42.67% rule has exact CE 103.776220 in the nominal market and 100.293764 under stress. The zero-stock rule has exact CE 102.020134 in both.
+The paired 95% intervals usethe difference in CE influence functions on the same paths. For A the influence is $-(w/\bar w-1)/\gamma$ with $w=\exp(-\gamma X_T)$. For B it is $\widehat C(w/\bar w-1)/(1-\gamma)$ with $w=X_T^{1-\gamma}$. The estimator uses shifted logarithms for stability. The paired standard error is the sample standard deviation of the pathwise influence difference divided by $\sqrt n$.
 
-| Case | Market | Exact CE, non-robust | Exact CE, robust | MC CE, non-robust | MC CE, robust | MC CE, robust PINN |
-|---|---|---|---|---|---|---|
-| A | nominal | 103.106703 | 103.101703 | 103.108274 | 103.102773 | 103.102773 |
-| A | stress | 103.071703 | 103.076703 | 103.073274 | 103.077773 | 103.077773 |
-| B | nominal | 103.776220 | 102.020134 | 103.822735 | 102.020134 | 102.020134 |
-| B | stress | 100.293764 | 102.020134 | 100.338718 | 102.020134 | 102.020134 |
-
-The paired 95% intervals use the difference in CE influence functions on the same paths. For A the influence is $-(w/\bar w-1)/\gamma$ with $w=\exp(-\gamma X_T)$. For B it is $\widehat C(w/\bar w-1)/(1-\gamma)$ with $w=X_T^{1-\gamma}$. The estimator uses shifted logarithms for stability. The paired standard error is the sample standard deviation of the pathwise influence difference divided by $\sqrt n$.
-
-| Case | Market | Exact robust − non-robust CE | Paired MC difference | Paired 95% interval |
-|---|---|---|---|---|
-| A | nominal | -0.005000 | -0.005501 | [-0.006117, -0.004886] |
-| A | stress | 0.005000 | 0.004499 | [0.003883, 0.005114] |
-| B | nominal | -1.756086 | -1.802601 | [-1.865843, -1.739360] |
-| B | stress | 1.726370 | 1.681416 | [1.620297, 1.742535] |
-
-The A stress interval excludes zero and covers the analytical gain of 0.005 wealth units. Robustness reduces expected utility in the nominal market in both cases. In B’s stressed market the robust policy earns a certain 102.020134 and the non-robust analytical CE is 100.293764. [All means, standard deviations, CE estimates and standard errors](results/scenario_performance.csv) · [Paired comparisons](results/paired_ce.csv) · [CE gap chart](results/scenario_ce_gaps.png)
-
-## Files
-
-- `ams516_topic14.py` contains the benchmarks, checks, training, evaluation, simulation and plotting. Every plotted series is reread from the exported CSV.
-- `AMS516_Topic14.ipynb` contains the complete Python source in a single code cell with its executed figures and tables.
-- The [English slides](slides/AMS516_Topic14_Slides.pptx) contain 15 main slides followed by seven backup slides on the derivation, PINN accuracy, all twelve outcomes, sampling uncertainty and sources. All 22 slides have English speaker notes. Equations and tables are editable. The five experimental figures are embedded from the full run. The [seven-page results appendix](slides/AMS516_Results_Appendix.pdf) contains the data tables with extra digits for numerical comparison.
-- `results/` contains 15 CSV tables, five charts in both PNG and vector PDF, and one run configuration.
-- `results/analytical_benchmarks.csv` gives initial amounts, fractions and each design’s own worst-case CE. `results/scenario_performance.csv` instead compares strategies under common specified drifts.
-- `results/run_config.json` records the formal settings, packages, device and seeds. `training_counts.csv` records each fitted network. `grid_values.csv` allows independent recomputation of all grid error summaries.
+</details>

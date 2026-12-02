@@ -1,0 +1,1361 @@
+{
+  "markets": [
+    {
+      "case": "A",
+      "mu": 0.1,
+      "r": 0.03,
+      "sigma": 0.2,
+      "radius": 0.02,
+      "gamma": 1.0,
+      "T": 1.0,
+      "x0": 100.0
+    },
+    {
+      "case": "B",
+      "mu": 0.1,
+      "r": 0.02,
+      "sigma": 0.25,
+      "radius": 0.08,
+      "gamma": 3.0,
+      "T": 1.0,
+      "x0": 100.0
+    }
+  ],
+  "initial": [
+    {
+      "case": "A",
+      "nonrobust": 1.6982796837098892,
+      "robust": 1.213056916935635,
+      "cut_amount": 0.48522276677425413,
+      "cut_wealth_pp": 0.4852227667742541,
+      "cut_stock_pct": 28.571428571428573
+    },
+    {
+      "case": "B",
+      "nonrobust": 42.666666666666664,
+      "robust": 0.0,
+      "cut_amount": 42.666666666666664,
+      "cut_wealth_pp": 42.66666666666666,
+      "cut_stock_pct": 99.99999999999999
+    }
+  ],
+  "common": [
+    {
+      "case": "A",
+      "radius": 0.0,
+      "amount": 1.6982796837098892,
+      "assigned": false,
+      "threshold": 0.07
+    },
+    {
+      "case": "A",
+      "radius": 0.02,
+      "amount": 1.213056916935635,
+      "assigned": true,
+      "threshold": 0.07
+    },
+    {
+      "case": "A",
+      "radius": 0.08,
+      "amount": 0.0,
+      "assigned": false,
+      "threshold": 0.07
+    },
+    {
+      "case": "B",
+      "radius": 0.0,
+      "amount": 42.666666666666664,
+      "assigned": false,
+      "threshold": 0.08
+    },
+    {
+      "case": "B",
+      "radius": 0.02,
+      "amount": 32.0,
+      "assigned": false,
+      "threshold": 0.08
+    },
+    {
+      "case": "B",
+      "radius": 0.08,
+      "amount": 0.0,
+      "assigned": true,
+      "threshold": 0.08
+    }
+  ],
+  "b_stress": [
+    {
+      "policy": "nonrobust",
+      "fraction": 0.42666666666666664,
+      "mean": 102.02013400267558,
+      "sd": 10.913174788339452,
+      "ce": 100.29376397652594,
+      "evaluation_drift": 0.020000000000000004
+    },
+    {
+      "policy": "robust",
+      "fraction": 0.0,
+      "mean": 102.02013400267558,
+      "sd": 0.0,
+      "ce": 102.02013400267558,
+      "evaluation_drift": 0.020000000000000004
+    }
+  ],
+  "b_matrix": [
+    {
+      "policy": "nonrobust",
+      "fraction": 0.42666666666666664,
+      "nominal_ce": 103.77622026789153,
+      "stress_ce": 100.29376397652594
+    },
+    {
+      "policy": "robust",
+      "fraction": 0.0,
+      "nominal_ce": 102.02013400267558,
+      "stress_ce": 102.02013400267558
+    }
+  ],
+  "gaps": [
+    {
+      "case": "A",
+      "scenario": "nominal",
+      "drift": 0.1,
+      "gap": -0.0049999999999954525,
+      "mc_gap": -0.0055014463608102915,
+      "ci_low": -0.006117246856688189,
+      "ci_high": -0.004885645864932394
+    },
+    {
+      "case": "A",
+      "scenario": "stress",
+      "drift": 0.08,
+      "gap": 0.0049999999999954525,
+      "mc_gap": 0.004498553639180614,
+      "ci_low": 0.0038827531433027187,
+      "ci_high": 0.005114354135058508
+    },
+    {
+      "case": "B",
+      "scenario": "nominal",
+      "drift": 0.1,
+      "gap": -1.7560862652159557,
+      "mc_gap": -1.8026012497909107,
+      "ci_low": -1.865842789130991,
+      "ci_high": -1.7393597104508305
+    },
+    {
+      "case": "B",
+      "scenario": "stress",
+      "drift": 0.020000000000000004,
+      "gap": 1.7263700261496382,
+      "mc_gap": 1.6814159617956648,
+      "ci_low": 1.6202966417461115,
+      "ci_high": 1.742535281845218
+    }
+  ],
+  "solver": [
+    {
+      "case": "A",
+      "radius": 0.02,
+      "time": 0.0,
+      "wealth": 100.0,
+      "unit": "wealth units",
+      "formula": 1.213056916935635,
+      "pinn": 1.2130569169356349,
+      "delta": -2.220446049250313e-16
+    },
+    {
+      "case": "B",
+      "radius": 0.079,
+      "time": 0.0,
+      "wealth": 100.0,
+      "unit": "fraction of wealth",
+      "formula": 0.0053333333333333375,
+      "pinn": 0.0053333333333333375,
+      "delta": 0.0
+    },
+    {
+      "case": "B",
+      "radius": 0.08,
+      "time": 0.0,
+      "wealth": 100.0,
+      "unit": "fraction of wealth",
+      "formula": 0.0,
+      "pinn": 0.0,
+      "delta": 0.0
+    }
+  ],
+  "a_curve": [
+    {
+      "time": 0.0,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.6982796837098892,
+      "robust_analytical": 1.213056916935635,
+      "robust_pinn": 1.2130569169356349
+    },
+    {
+      "time": 0.02,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.6992989572716055,
+      "robust_analytical": 1.2137849694797183,
+      "robust_pinn": 1.213784969479718
+    },
+    {
+      "time": 0.04,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7003188425809648,
+      "robust_analytical": 1.2145134589864033,
+      "robust_pinn": 1.2145134589864033
+    },
+    {
+      "time": 0.06,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7013393400051255,
+      "robust_analytical": 1.2152423857179466,
+      "robust_pinn": 1.2152423857179466
+    },
+    {
+      "time": 0.08,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.702360449911467,
+      "robust_analytical": 1.2159717499367622,
+      "robust_pinn": 1.2159717499367624
+    },
+    {
+      "time": 0.1,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.703382172667589,
+      "robust_analytical": 1.216701551905421,
+      "robust_pinn": 1.2167015519054207
+    },
+    {
+      "time": 0.12,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7044045086413118,
+      "robust_analytical": 1.2174317918866513,
+      "robust_pinn": 1.217431791886651
+    },
+    {
+      "time": 0.14,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.705427458200676,
+      "robust_analytical": 1.2181624701433398,
+      "robust_pinn": 1.2181624701433398
+    },
+    {
+      "time": 0.16,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7064510217139433,
+      "robust_analytical": 1.218893586938531,
+      "robust_pinn": 1.218893586938531
+    },
+    {
+      "time": 0.18,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7074751995495974,
+      "robust_analytical": 1.2196251425354265,
+      "robust_pinn": 1.2196251425354265
+    },
+    {
+      "time": 0.2,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.708499992076341,
+      "robust_analytical": 1.2203571371973865,
+      "robust_pinn": 1.2203571371973865
+    },
+    {
+      "time": 0.22,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7095253996631008,
+      "robust_analytical": 1.221089571187929,
+      "robust_pinn": 1.221089571187929
+    },
+    {
+      "time": 0.24,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7105514226790228,
+      "robust_analytical": 1.2218224447707304,
+      "robust_pinn": 1.2218224447707304
+    },
+    {
+      "time": 0.26,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7115780614934752,
+      "robust_analytical": 1.2225557582096251,
+      "robust_pinn": 1.2225557582096251
+    },
+    {
+      "time": 0.28,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7126053164760486,
+      "robust_analytical": 1.223289511768606,
+      "robust_pinn": 1.223289511768606
+    },
+    {
+      "time": 0.3,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7136331879965538,
+      "robust_analytical": 1.2240237057118242,
+      "robust_pinn": 1.2240237057118244
+    },
+    {
+      "time": 0.32,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.714661676425026,
+      "robust_analytical": 1.22475834030359,
+      "robust_pinn": 1.2247583403035898
+    },
+    {
+      "time": 0.34,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7156907821317198,
+      "robust_analytical": 1.2254934158083712,
+      "robust_pinn": 1.2254934158083712
+    },
+    {
+      "time": 0.36,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7167205054871137,
+      "robust_analytical": 1.2262289324907956,
+      "robust_pinn": 1.2262289324907953
+    },
+    {
+      "time": 0.38,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7177508468619083,
+      "robust_analytical": 1.2269648906156487,
+      "robust_pinn": 1.226964890615649
+    },
+    {
+      "time": 0.4,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7187818066270262,
+      "robust_analytical": 1.2277012904478757,
+      "robust_pinn": 1.2277012904478757
+    },
+    {
+      "time": 0.42,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7198133851536128,
+      "robust_analytical": 1.2284381322525806,
+      "robust_pinn": 1.2284381322525806
+    },
+    {
+      "time": 0.44,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7208455828130371,
+      "robust_analytical": 1.2291754162950264,
+      "robust_pinn": 1.2291754162950264
+    },
+    {
+      "time": 0.46,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7218783999768894,
+      "robust_analytical": 1.2299131428406354,
+      "robust_pinn": 1.2299131428406354
+    },
+    {
+      "time": 0.48,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7229118370169845,
+      "robust_analytical": 1.230651312154989,
+      "robust_pinn": 1.2306513121549887
+    },
+    {
+      "time": 0.5,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7239458943053596,
+      "robust_analytical": 1.2313899245038282,
+      "robust_pinn": 1.2313899245038282
+    },
+    {
+      "time": 0.52,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7249805722142748,
+      "robust_analytical": 1.2321289801530535,
+      "robust_pinn": 1.2321289801530537
+    },
+    {
+      "time": 0.54,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.726015871116215,
+      "robust_analytical": 1.2328684793687252,
+      "robust_pinn": 1.232868479368725
+    },
+    {
+      "time": 0.56,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7270517913838879,
+      "robust_analytical": 1.2336084224170627,
+      "robust_pinn": 1.2336084224170627
+    },
+    {
+      "time": 0.58,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7280883333902237,
+      "robust_analytical": 1.2343488095644455,
+      "robust_pinn": 1.2343488095644453
+    },
+    {
+      "time": 0.6,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7291254975083783,
+      "robust_analytical": 1.235089641077413,
+      "robust_pinn": 1.2350896410774128
+    },
+    {
+      "time": 0.62,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7301632841117305,
+      "robust_analytical": 1.2358309172226647,
+      "robust_pinn": 1.2358309172226645
+    },
+    {
+      "time": 0.64,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.731201693573884,
+      "robust_analytical": 1.23657263826706,
+      "robust_pinn": 1.23657263826706
+    },
+    {
+      "time": 0.66,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7322407262686659,
+      "robust_analytical": 1.2373148044776183,
+      "robust_pinn": 1.2373148044776185
+    },
+    {
+      "time": 0.68,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7332803825701275,
+      "robust_analytical": 1.2380574161215196,
+      "robust_pinn": 1.23805741612152
+    },
+    {
+      "time": 0.7000000000000001,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.734320662852546,
+      "robust_analytical": 1.2388004734661044,
+      "robust_pinn": 1.2388004734661042
+    },
+    {
+      "time": 0.72,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.735361567490422,
+      "robust_analytical": 1.2395439767788727,
+      "robust_pinn": 1.2395439767788727
+    },
+    {
+      "time": 0.74,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.736403096858481,
+      "robust_analytical": 1.2402879263274864,
+      "robust_pinn": 1.2402879263274862
+    },
+    {
+      "time": 0.76,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7374452513316732,
+      "robust_analytical": 1.2410323223797666,
+      "robust_pinn": 1.2410323223797664
+    },
+    {
+      "time": 0.78,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.738488031285175,
+      "robust_analytical": 1.2417771652036964,
+      "robust_pinn": 1.2417771652036962
+    },
+    {
+      "time": 0.8,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7395314370943864,
+      "robust_analytical": 1.242522455067419,
+      "robust_pinn": 1.242522455067419
+    },
+    {
+      "time": 0.8200000000000001,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7405754691349344,
+      "robust_analytical": 1.2432681922392388,
+      "robust_pinn": 1.2432681922392386
+    },
+    {
+      "time": 0.84,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.74162012778267,
+      "robust_analytical": 1.2440143769876213,
+      "robust_pinn": 1.2440143769876213
+    },
+    {
+      "time": 0.86,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.74266541341367,
+      "robust_analytical": 1.244761009581193,
+      "robust_pinn": 1.244761009581193
+    },
+    {
+      "time": 0.88,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7437113264042383,
+      "robust_analytical": 1.2455080902887417,
+      "robust_pinn": 1.2455080902887414
+    },
+    {
+      "time": 0.9,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7447578671309023,
+      "robust_analytical": 1.246255619379216,
+      "robust_pinn": 1.246255619379216
+    },
+    {
+      "time": 0.92,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7458050359704178,
+      "robust_analytical": 1.247003597121727,
+      "robust_pinn": 1.247003597121727
+    },
+    {
+      "time": 0.9400000000000001,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.746852833299765,
+      "robust_analytical": 1.2477520237855464,
+      "robust_pinn": 1.2477520237855462
+    },
+    {
+      "time": 0.96,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.747901259496151,
+      "robust_analytical": 1.2485008996401077,
+      "robust_pinn": 1.2485008996401077
+    },
+    {
+      "time": 0.98,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7489503149370094,
+      "robust_analytical": 1.2492502249550066,
+      "robust_pinn": 1.2492502249550066
+    },
+    {
+      "time": 1.0,
+      "wealth": 100.0,
+      "nonrobust_analytical": 1.7499999999999998,
+      "robust_analytical": 1.2499999999999998,
+      "robust_pinn": 1.2499999999999998
+    }
+  ],
+  "b_curve": [
+    {
+      "radius": 0.0,
+      "method": "analytical",
+      "fraction": 0.42666666666666664,
+      "ce": 103.77622026789153
+    },
+    {
+      "radius": 0.0,
+      "method": "pinn",
+      "fraction": 0.42666666666666664,
+      "ce": 103.77622026789153
+    },
+    {
+      "radius": 0.02,
+      "method": "analytical",
+      "fraction": 0.32,
+      "ce": 103.00424345653076
+    },
+    {
+      "radius": 0.04,
+      "method": "analytical",
+      "fraction": 0.21333333333333332,
+      "ce": 102.45634983978411
+    },
+    {
+      "radius": 0.04,
+      "method": "pinn",
+      "fraction": 0.21333333333333332,
+      "ce": 102.45634983978411
+    },
+    {
+      "radius": 0.06,
+      "method": "analytical",
+      "fraction": 0.1066666666666667,
+      "ce": 102.12901353770705
+    },
+    {
+      "radius": 0.07,
+      "method": "analytical",
+      "fraction": 0.053333333333333316,
+      "ce": 102.04734299944795
+    },
+    {
+      "radius": 0.075,
+      "method": "analytical",
+      "fraction": 0.026666666666666693,
+      "ce": 102.02693557165887
+    },
+    {
+      "radius": 0.079,
+      "method": "analytical",
+      "fraction": 0.0053333333333333375,
+      "ce": 102.020406056729
+    },
+    {
+      "radius": 0.079,
+      "method": "pinn",
+      "fraction": 0.0053333333333333375,
+      "ce": 102.020406056729
+    },
+    {
+      "radius": 0.08,
+      "method": "analytical",
+      "fraction": 0.0,
+      "ce": 102.02013400267558
+    },
+    {
+      "radius": 0.08,
+      "method": "pinn",
+      "fraction": 0.0,
+      "ce": 102.02013400267558
+    },
+    {
+      "radius": 0.081,
+      "method": "analytical",
+      "fraction": 0.0,
+      "ce": 102.02013400267558
+    },
+    {
+      "radius": 0.09,
+      "method": "analytical",
+      "fraction": 0.0,
+      "ce": 102.02013400267558
+    },
+    {
+      "radius": 0.1,
+      "method": "analytical",
+      "fraction": 0.0,
+      "ce": 102.02013400267558
+    }
+  ],
+  "scenario_statistics": [
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.16927131784198
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.3492889360790021
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.10827411522025
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.1679533953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 0.35
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.1067033953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.13389476855903
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.24949209719928714
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.10277266885944
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.1329533953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 0.24999999999999997
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.1017033953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "pinn",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.13389476855903
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "pinn",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.2494920971992871
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "pinn",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.10277266885944
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.13427131784198
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.34928893607900197
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.07327411522026
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.1329533953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 0.35
+    },
+    {
+      "case": "A",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.0717033953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.10889476855903
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.24949209719928714
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.07777266885944
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.1079533953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 0.24999999999999997
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.0767033953517
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "pinn",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.10889476855903
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "pinn",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.24949209719928714
+    },
+    {
+      "case": "A",
+      "design_radius": 0.02,
+      "policy": "robust",
+      "evaluation_drift": 0.08,
+      "scenario": "stress",
+      "method": "pinn",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.07777266885944
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 105.60249539636733
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 11.273146700023107
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 103.8227352524663
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 105.56253428178697
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 11.292108160600963
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 103.77622026789153
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.0
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 102.02013400267558
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 0.0
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 102.02013400267558
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "pinn",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "pinn",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.0
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.1,
+      "scenario": "nominal",
+      "method": "pinn",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.05875412762923
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 10.894849624376683
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 100.33871804087973
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 102.02013400267558
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 10.913174788339452
+    },
+    {
+      "case": "B",
+      "design_radius": 0.0,
+      "policy": "nonrobust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 100.29376397652594
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.0
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 102.02013400267558
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 0.0
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "analytical",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "exact",
+      "value": 102.02013400267558
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "pinn",
+      "statistic": "mean",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "pinn",
+      "statistic": "sd",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 0.0
+    },
+    {
+      "case": "B",
+      "design_radius": 0.08,
+      "policy": "robust",
+      "evaluation_drift": 0.020000000000000004,
+      "scenario": "stress",
+      "method": "pinn",
+      "statistic": "ce",
+      "unit": "year-end wealth units",
+      "exact_or_MC": "MC",
+      "value": 102.02013400267539
+    }
+  ]
+}

@@ -134,6 +134,20 @@ def fixed_policy_ce(design, market_drift, *, exposure=None):
     return design.x0 * math.exp((design.r + gain) * design.T)
 
 
+def fixed_policy_moments(design, market_drift):
+    """Exact mean and standard deviation under a fixed analytical policy."""
+    exposure = design.b / (design.gamma * design.sigma**2)
+    premium = market_drift - design.r
+    if design.case == "A":
+        # Terminal-dollar exposure is constant, so terminal wealth is normal.
+        mean = design.x0 * math.exp(design.r * design.T) + exposure * premium * design.T
+        return mean, abs(exposure) * design.sigma * math.sqrt(design.T)
+    # A constant fraction produces lognormal terminal wealth.
+    mean = design.x0 * math.exp((design.r + exposure * premium) * design.T)
+    variance_log = (exposure * design.sigma)**2 * design.T
+    return mean, mean * math.sqrt(math.expm1(variance_log))
+
+
 def write_rows(path, rows):
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
@@ -392,6 +406,10 @@ def self_test():
     np.testing.assert_allclose([fixed_policy_ce(replace(B, radius=0), B.mu-B.radius),
                                 fixed_policy_ce(B, B.mu-B.radius)],
                                [100.293764, 102.020134], atol=5.1e-7, rtol=0)
+    for design in (replace(B, radius=0), B):
+        mean, sd = fixed_policy_moments(design, B.r)
+        np.testing.assert_allclose(mean, B.x0 * math.exp(B.r * B.T), atol=1e-12)
+        np.testing.assert_allclose(sd, 10.913175 if design.radius == 0 else 0.0, atol=5.1e-7, rtol=0)
     for m in (*TRAINED, replace(A, mu=-.04), replace(B, mu=-.08, radius=.01)):
         t = torch.tensor([[.13], [.57], [.91]], dtype=torch.float64, requires_grad=True)
         x = torch.tensor([[65.], [101.], [138.]], dtype=torch.float64, requires_grad=True)
@@ -478,9 +496,10 @@ def checked_policy(model, t, x):
 
 
 def simulate(m, model, seed, s, *, stress_histogram=None):
-    """Evaluate three policies on common shocks in the nominal and stressed markets."""
+    """Score two economic rules (three implementations) on the same shocks."""
     rng = np.random.default_rng(seed)
     dt = m.T / s.steps
+    # The lower endpoint is the shared stress scenario for these nonnegative holdings.
     scenarios = {"nominal": m.mu, "stress": m.mu - m.radius}
     nonrobust = replace(m, radius=0)
     start = m.x0 * math.exp(m.r*m.T) if m.case == "A" else m.x0
@@ -492,7 +511,7 @@ def simulate(m, model, seed, s, *, stress_histogram=None):
     for step in range(s.steps):
         t = step * dt
         grow = math.exp(m.r * (m.T-t))
-        z = rng.standard_normal(s.paths)  # shared by all three strategies and both markets
+        z = rng.standard_normal(s.paths)  # shared by all implementations and both markets
         lookup = checked_policy(model, t, mesh)
         midpoint_error = max(midpoint_error,
                              abs(np.interp(midpoints, mesh, lookup) -
@@ -603,182 +622,153 @@ def pinn_precision_rows(out, seed):
     return rows
 
 
-def plot_csvs(out):
-    """Draw the figures from exported values and save printable vector copies."""
-    from matplotlib.ticker import MaxNLocator
+def presentation_data(out):
+    """Assemble numeric exhibits from the run's parameters and unrounded results."""
+    out = Path(out)
+    config = json.loads((out / "run_config.json").read_text(encoding="utf-8"))
+    markets = {m["case"]: Market(**m) for m in config["markets"]}
+    outcomes = read_rows(out / "scenario_performance.csv")
+    benchmark = {(r["case"], r["design"]): r for r in read_rows(out / "analytical_benchmarks.csv")}
+    initial = []
+    for case, market in markets.items():
+        base = float(benchmark[case, "nonrobust_analytical"]["analytical_initial_amount"])
+        robust = float(benchmark[case, "robust_analytical"]["analytical_initial_amount"])
+        cut = base - robust
+        initial.append(dict(case=case, nonrobust=base, robust=robust, cut_amount=cut,
+                            cut_wealth_pp=100 * cut / market.x0, cut_stock_pct=100 * cut / base))
 
-    ink, teal, rust, blue = "#243941", "#087568", "#9b4c25", "#315f87"
-    gray = "#626d73"
-    plt.rcParams.update({
-        "font.family": "DejaVu Sans", "font.size": 13, "axes.titlesize": 15,
-        "axes.titleweight": "bold", "axes.titlelocation": "left", "axes.titlepad": 10,
-        "axes.labelsize": 13, "xtick.labelsize": 12, "ytick.labelsize": 12,
-        "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#9aa7a9",
-        "axes.labelcolor": ink, "text.color": ink, "xtick.color": ink, "ytick.color": ink,
-        "grid.color": "#dbe2e2", "grid.linewidth": .8, "axes.axisbelow": True,
-        "savefig.facecolor": "white", "pdf.fonttype": 42,
-    })
+    common = []
+    radii = {0.0, markets["A"].radius, markets["B"].radius}
+    for row in read_rows(out / "case_ab_uncertainty.csv"):
+        radius = float(row["radius"])
+        if radius in radii:
+            market = markets[row["case"]]
+            common.append(dict(case=market.case, radius=radius, amount=float(row["robust_initial_amount"]),
+                               assigned=radius == market.radius, threshold=abs(market.mu - market.r)))
+
+    stats = []
+    b_stress, b_matrix, gaps = [], [], []
+    fixed = {}
+    for row in outcomes:
+        case, scenario = row["case"], row["scenario"]
+        market = markets[case]
+        policy, method = row["policy"].split("_")
+        design = replace(market, radius=0.0) if policy == "nonrobust" else market
+        drift = float(row["actual_drift"])
+        values = [("MC", statistic, float(row[f"monte_carlo_{field}"]))
+                  for statistic, field in (("mean", "mean_wealth"), ("sd", "sd_wealth"), ("ce", "ce"))]
+        if method == "analytical":
+            mean, sd = fixed_policy_moments(design, drift)
+            ce = float(row["analytical_ce"])
+            values.extend((("exact", "mean", mean), ("exact", "sd", sd), ("exact", "ce", ce)))
+            fixed[case, scenario, policy] = dict(mean=mean, sd=sd, ce=ce, evaluation_drift=drift)
+        for basis, statistic, value in values:
+            stats.append(dict(case=case, design_radius=design.radius, policy=policy,
+                              evaluation_drift=drift, scenario=scenario, method=method,
+                              statistic=statistic, unit="year-end wealth units", exact_or_MC=basis,
+                              value=value))
+
+    for policy in ("nonrobust", "robust"):
+        fraction = float(benchmark["B", policy + "_analytical"]["analytical_initial_fraction"])
+        stressed = fixed["B", "stress", policy]
+        b_stress.append(dict(policy=policy, fraction=fraction, **stressed))
+        b_matrix.append(dict(policy=policy, fraction=fraction,
+                             nominal_ce=fixed["B", "nominal", policy]["ce"], stress_ce=stressed["ce"]))
+
+    for row in read_rows(out / "paired_ce.csv"):
+        if (row["policy"], row["reference"]) == ("robust_analytical", "nonrobust_analytical"):
+            case, scenario = row["case"], row["scenario"]
+            gaps.append(dict(case=case, scenario=scenario, drift=fixed[case, scenario, "robust"]["evaluation_drift"],
+                             gap=float(row["analytical_ce_difference"]),
+                             mc_gap=float(row["monte_carlo_ce_difference"]),
+                             ci_low=float(row["paired_ci_low"]), ci_high=float(row["paired_ci_high"])))
+
+    solver = []
+    checks = {("A", markets["A"].radius), ("B", .079), ("B", markets["B"].radius)}
+    for row in read_rows(out / "pinn_precision.csv"):
+        if row["check"] == "policy_at_x0" and float(row["time"]) == 0:
+            case, radius = row["case"], float(row["radius"])
+            if (case, radius) in checks:
+                solver.append(dict(case=case, radius=radius, time=float(row["time"]), wealth=float(row["wealth"]),
+                                   unit=row["unit"], formula=float(row["robust_formula"]),
+                                   pinn=float(row["robust_pinn"]), delta=float(row["pinn_minus_formula"])))
+    a_curve = [{k: float(row[k]) for k in ("time", "wealth", *POLICIES)}
+               for row in read_rows(out / "case_a_policy.csv")]
+    b_curve = [dict(radius=float(row["radius"]), method=row["method"],
+                    fraction=float(row["fraction"]), ce=float(row["ce"]))
+               for row in read_rows(out / "case_b_radius.csv")]
+    return dict(markets=config["markets"], initial=initial, common=common, b_stress=b_stress,
+                b_matrix=b_matrix, gaps=gaps, solver=solver, a_curve=a_curve, b_curve=b_curve,
+                scenario_statistics=stats)
+
+
+def plot_csvs(out, report=None):
+    """Plot the benchmark policy and B's exit threshold from the reported data."""
+    out = Path(out)
+    if report is None:
+        report = presentation_data(out)
+    markets = {m["case"]: Market(**m) for m in report["markets"]}
+    dark, muted, teal = "#20383f", "#685e56", "#087366"
 
     def save(fig, name):
-        fig.savefig(out / (name + ".png"), dpi=220)
+        fig.savefig(out / (name + ".png"), dpi=200)
         fig.savefig(out / (name + ".pdf"))
         plt.close(fig)
 
-    def bottom_legend(fig, handles, labels):
-        fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(.5, .005),
-                   ncol=len(labels), frameon=False, fontsize=12.5, handlelength=2.2)
-
-    a = read_rows(out / "case_a_policy.csv")
-    t = np.array([float(r["time"]) for r in a])
-    exact = np.array([float(r["robust_analytical"]) for r in a])
-    pinn = np.array([float(r["robust_pinn"]) for r in a])
-    nonrob = np.array([float(r["nonrobust_analytical"]) for r in a])
-    fig, (ax, err) = plt.subplots(2, 1, sharex=True, figsize=(10.4, 5.05),
-                                  gridspec_kw={"height_ratios": [1.55, 1]})
-    fig.subplots_adjust(left=.135, right=.967, top=.91, bottom=.23, hspace=.46)
-    for panel in (ax, err):
-        panel.grid(axis="y")
-    ax.set_title("Stock held at wealth 100")
-    base, = ax.plot(t, nonrob, "--", color=rust, lw=2.2, label="Non-robust formula")
-    ref, = ax.plot(t, exact, color=ink, lw=4, label="Robust formula")
-    net, = ax.plot(t, pinn, "--o", markevery=5, ms=5.6, mfc="white", mec=teal, mew=1.4,
-                   color=teal, lw=1.7, label="Robust PINN")
-    ax.set(ylabel="Stock amount", xlim=(-.02, 1.02), ylim=(1.12, 1.87), yticks=[1.2, 1.4, 1.6, 1.8])
-    for y, color in ((nonrob[0], rust), (exact[0], ink)):
-        ax.annotate(f"{y:.4f}", (t[0], y), xytext=(5, 7), textcoords="offset points", color=color, fontsize=12)
-    d = pinn - exact
-    peak = np.abs(d).max()
-    exponent = math.floor(math.log10(peak)) if peak else 0
-    scale = 10.0**exponent
-    err.set_title("PINN minus robust formula at each time")
-    err.axhline(0, color=gray, lw=1)
-    err.vlines(t, 0, d/scale, color=teal, lw=1)
-    err.scatter(t, d/scale, s=20, color=teal, zorder=3)
-    err.set(xlabel="Time from today (years)", xticks=[0, .25, .50, .75, 1],
-            ylabel=rf"$10^{{{exponent}}}$ wealth units" if peak else "Wealth units")
-    if not peak:
-        err.set(ylim=(-1, 1), yticks=[0])
-    else:
-        err.yaxis.set_major_locator(MaxNLocator(nbins=4, integer=True))
-    bottom_legend(fig, [base, ref, net], [line.get_label() for line in (base, ref, net)])
-    save(fig, "case_a_policy")
-
-    sweep = read_rows(out / "case_b_radius.csv")
-    analytical = [r for r in sweep if r["method"] == "analytical"]
-    fitted = [r for r in sweep if r["method"] == "pinn"]
-    fig, (whole, zoom) = plt.subplots(1, 2, figsize=(10.4, 4.55), gridspec_kw={"width_ratios": [1.25, 1]})
-    fig.subplots_adjust(left=.09, right=.973, top=.88, bottom=.27, wspace=.29)
-    for panel in (whole, zoom):
-        panel.grid(axis="y")
-        formula_line, = panel.plot([100*float(r["radius"]) for r in analytical],
-                                   [100*float(r["fraction"]) for r in analytical], color=ink, lw=2.3)
-        points, = panel.plot([100*float(r["radius"]) for r in fitted],
-                             [100*float(r["fraction"]) for r in fitted], linestyle="none", marker="o",
-                             color=teal, ms=8, mfc="white", mew=2, zorder=4)
-        panel.axvline(100*abs(B.mu-B.r), color=gray, ls=":", lw=1.4)
-        panel.set_xlabel("Drift uncertainty (percentage points)")
-    whole.set(title="Full range", ylabel="Stocks (% of wealth)", xlim=(-.35, 10.35), ylim=(-2.6, 48),
-              xticks=[0,2,4,6,8,10], yticks=[0,10,20,30,40])
-    zoom.set(title="Near the 8-point threshold", xlim=(7.86,8.13), ylim=(-.07,.84),
-             xticks=[7.9,8,8.1], yticks=[0,.25,.50,.75])
-    for r in fitted:
-        radius, share = 100*float(r["radius"]), 100*float(r["fraction"])
-        panel = zoom if radius >= 7.86 else whole
-        fmt = ".4f" if panel is zoom else ".2f"
-        panel.annotate((format(share,fmt) if share else "0") + "%", (radius,share),
-                       xytext=(8, 8), textcoords="offset points", fontsize=12, color=teal)
-    bottom_legend(fig, [formula_line, points], [f"Formula ({len(analytical)} radii)", f"PINN ({len(fitted)} separate fits)"])
-    save(fig, "case_b_radius")
-
-    benchmarks = {(r["case"], r["design"]):float(r["analytical_initial_amount"])
-                  for r in read_rows(out / "analytical_benchmarks.csv")}
-    colors = {"A":teal, "B":"#565487"}
-    case_titles = {"A":"A · benchmark", "B":"B · severe"}
-    fig, (values, bars) = plt.subplots(1, 2, figsize=(10.4, 3.55),
-                                       gridspec_kw={"width_ratios":[1.18,1]})
-    fig.subplots_adjust(left=.035, right=.955, top=.84, bottom=.25, wspace=.12)
-    values.axis("off")
-    values.set(xlim=(0,1), ylim=(-.55,1.62))
-    for x, title in ((.01,"Case"),(.56,"Non-robust"),(.96,"Robust")):
-        values.text(x,1.43,title,ha="left" if x<.1 else "right",fontsize=13,color=gray)
-    bars.set_title("Original stock holding removed")
-    bars.set(ylim=(-.55,1.62), xlim=(0,100), yticks=[], xticks=[0,25,50,75,100],
-             xlabel="Reduction from each case’s non-robust holding (%)")
-    bars.grid(axis="x")
-    bars.spines["left"].set_visible(False)
-    for case, y in (("A",1),("B",0)):
-        non = benchmarks[case, "nonrobust_analytical"]
-        robust = benchmarks[case, "robust_analytical"]
-        cut = 100 * (non-robust) / non
-        col = colors[case]
-        values.text(.01,y,case_titles[case],va="center",fontsize=15,fontweight="bold",color=col)
-        for x, amount in ((.56,non),(.96,robust)):
-            values.text(x,y,f"{amount:.4f}" if amount else "0",ha="right",va="center",fontsize=16)
-        bars.barh(y, 100, height=.32, color="#eef1f1")
-        bars.barh(y, cut, height=.32, color=col)
-        bars.text(cut-2.4 if cut>85 else cut+2, y, "100%" if math.isclose(cut,100) else f"{cut:.2f}%",
-                  ha="right" if cut>85 else "left",va="center",fontweight="bold",
-                  color="white" if cut>85 else col,fontsize=13.5)
-    values.set_title("Stock amount out of 100",x=.01)
-    save(fig,"case_ab_initial_positions")
-
-    pairs = {(r["case"],r["scenario"]):r for r in read_rows(out / "paired_ce.csv")
-             if (r["policy"],r["reference"]) == ("robust_analytical","nonrobust_analytical")}
-    order = [("A","nominal"),("A","stress"),("B","nominal"),("B","stress")]
-    fig, (chart, numbers) = plt.subplots(1,2,sharey=True,figsize=(10.4,3.85),
-                                         gridspec_kw={"width_ratios":[4.1,1]})
-    fig.subplots_adjust(left=.24,right=.97,top=.85,bottom=.24,wspace=.025)
-    chart.set_title("Same money scale for both cases")
-    numbers.set_title("CE change",loc="center")
-    chart.grid(axis="x")
-    chart.axvline(0,color=gray,lw=1.4)
-    numbers.axis("off")
-    nums = [float(pairs[key]["analytical_ce_difference"]) for key in order]
-    bound = math.ceil(max(map(abs, nums))*1.05*2)/2 or 1.
-    chart.set(xlim=(-bound, bound), xticks=np.linspace(-bound,bound,5),
-              xlabel="Robust CE minus non-robust CE (wealth units)")
-    chart.set_yticks([3,2,1,0], labels=["A benchmark · nominal", "A benchmark · stress",
-                                         "B severe · nominal", "B severe · stress"])
-    chart.set_ylim(-.5,3.5)
-    for panel in (chart,numbers):
-        panel.axhline(1.5,color="#d0d8d8",lw=1)
-    numbers.set_xlim(0,1)
-    for (case,market), y, gain in zip(order,[3,2,1,0],nums):
-        col = colors[case]
-        chart.hlines(y, 0, gain, color=col, lw=4)
-        chart.plot(gain,y,marker="o" if case=="A" else "s",color=col,ms=8)
-        numbers.text(.52,y,f"{gain:+.4f}",ha="center",va="center",color=col,fontsize=15,fontweight="bold")
-    save(fig,"scenario_ce_gaps")
-
-    path = out / "case_ab_uncertainty.csv"
-    if path.is_file():
-        rows = read_rows(path)
-        fig, ax = plt.subplots(figsize=(10.4,4.65))
-        fig.subplots_adjust(left=.135,right=.96,top=.92,bottom=.28)
+    style = {"font.family": "DejaVu Sans", "font.size": 13, "axes.titlesize": 16,
+             "axes.titlelocation": "left", "axes.titlepad": 10, "axes.titleweight": "bold",
+             "axes.spines.top": False, "axes.spines.right": False, "axes.axisbelow": True,
+             "axes.edgecolor": "#87969a", "grid.color": "#dce2e3",
+             "savefig.facecolor": "white", "pdf.fonttype": 42}
+    with plt.rc_context(style):
+        rows = report["a_curve"]
+        times = [r["time"] for r in rows]
+        fig, ax = plt.subplots(figsize=(9.8, 3.9))
+        fig.subplots_adjust(left=.10, right=.96, top=.86, bottom=.29)
         ax.grid(axis="y")
-        handles = []
-        labels = []
-        for market, style, marker in ((A,"-","o"),(B,"--","s")):
-            design = [r for r in rows if r["case"] == market.case]
-            x = [100*float(r["radius"]) for r in design]
-            y = [100*float(r["fraction_of_nonrobust_holding"]) for r in design]
-            line, = ax.plot(x,y,style,color=colors[market.case],lw=2.8)
-            handles.append(line)
-            labels.append(case_titles[market.case])
-            given = next(r for r in design if float(r["radius"]) == market.radius)
-            radius = 100*market.radius
-            retained = 100*float(given["fraction_of_nonrobust_holding"])
-            ax.plot(radius,retained,marker=marker,color=colors[market.case],mec="white",mew=1.3,ms=10,zorder=4)
-            offset = (8,14) if market.case=="A" else (8,16)
-            value = f"{retained:.2f}%" if retained else "0%"
-            label = f"{market.case} ({radius:g} pp) · {value} kept"
-            ax.annotate(label,(radius,retained),xytext=offset,textcoords="offset points",fontsize=13,
-                        ha="left",color=colors[market.case])
-        ax.set(xlim=(-.25,10.35),ylim=(-7,107),xticks=[0,2,4,6,7,8,10],yticks=[0,25,50,75,100],
-               xlabel="Allowed error in annual stock drift (percentage points)",
-               ylabel="Original stock holding\nstill invested (%)")
-        bottom_legend(fig,handles,labels)
-        save(fig,"case_ab_uncertainty")
+        for col, label, color, line in [
+                ("nonrobust_analytical", "Non-robust formula", muted, "--"),
+                ("robust_analytical", "Robust formula", dark, "-")]:
+            vals = [r[col] for r in rows]
+            ax.plot(times, vals, line, lw=2.7, color=color, label=label)
+            ax.annotate(f"{vals[0]:.4f}", (times[0], vals[0]), xytext=(8, 8),
+                        textcoords="offset points", color=color, fontsize=12)
+        ax.plot(times[::5], [r["robust_pinn"] for r in rows[::5]], linestyle="none",
+                marker="o", markersize=6.5, mfc="white", mec=teal, mew=1.7, label="Robust PINN")
+        ax.set(title=f"A at wealth {rows[0]['wealth']:g}",
+               xlabel="Time from today (years)", ylabel="Stock amount (wealth units)",
+               xlim=(-.025, markets["A"].T + .025), ylim=(1.08, 1.89),
+               xticks=[0, .25, .5, .75, 1], yticks=[1.2, 1.4, 1.6, 1.8])
+        fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=3, frameon=False)
+        save(fig, "case_a_policy")
+
+        analytical = [r for r in report["b_curve"] if r["method"] == "analytical"]
+        fitted = [r for r in report["b_curve"] if r["method"] == "pinn"]
+        exit_pp = 100 * abs(markets["B"].mu - markets["B"].r)
+        fig, (whole, zoom) = plt.subplots(1, 2, figsize=(10.8, 4.6),
+                                          gridspec_kw={"width_ratios": [1.15, 1]})
+        fig.subplots_adjust(left=.09, right=.96, top=.86, bottom=.27, wspace=.38)
+        for panel in (whole, zoom):
+            panel.grid(axis="y")
+            panel.plot([100*r["radius"] for r in analytical], [100*r["fraction"] for r in analytical],
+                       color=dark, lw=2.4, label=f"Formula ({len(analytical)} radii)")
+            panel.plot([100*r["radius"] for r in fitted], [100*r["fraction"] for r in fitted],
+                       linestyle="none", marker="o", color=teal, ms=8, mfc="white", mew=1.8,
+                       label=f"PINN ({len(fitted)} trained radii)")
+            panel.axvline(exit_pp, color=muted, ls=":", lw=1.4)
+            panel.set(xlabel="Drift radius (percentage points)", ylabel="Stock (% of wealth)")
+        whole.set(title="Entire range", xlim=(-.38, 10.35), ylim=(-3, 49),
+                  xticks=[0, 2, 4, 6, 8, 10], yticks=[0, 10, 20, 30, 40])
+        zoom.set(title=f"Detail near {exit_pp:g} percentage points", xlim=(exit_pp-.14, exit_pp+.13),
+                 ylim=(-.075, .85), xticks=[exit_pp-.1, exit_pp, exit_pp+.1], yticks=[0, .25, .50, .75])
+        for row in fitted:
+            radius, share = 100*row["radius"], 100*row["fraction"]
+            panel = zoom if radius >= exit_pp-.14 else whole
+            label = f"{share:.4f}%" if share else "0%"
+            panel.annotate(label, (radius, share), xytext=(7, 8),
+                           textcoords="offset points", color=teal, fontsize=12)
+        fig.legend(*whole.get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False)
+        save(fig, "case_b_radius")
 
 
 def run(mode, seed, out):
@@ -881,108 +871,114 @@ def run(mode, seed, out):
                   outside_audit_bands=[[40,59.5],[140.5,180]], mc_inference="paired influence-function delta method",
                   markets=[asdict(m) for m in (A,B)], independence="IID paths; common shocks across policies and scenarios")
     (out/"run_config.json").write_text(json.dumps(config, indent=2)+"\n", encoding="utf-8")
-    plot_csvs(out)
+    report = presentation_data(out)
+    write_rows(out / "report_data.csv", report["scenario_statistics"])
+    (out / "presentation_data.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    plot_csvs(out, report)
     destination = out if NOTEBOOK_CELL else out.resolve()
     print(f"Completed {mode}. CSVs, figures and run configuration: {destination}")
 
 
-def report_tables(out):
-    """Build the economic results and the numerical audit from the full-precision CSVs."""
-    config = json.loads((out/"run_config.json").read_text(encoding="utf-8"))
-    markets = [Market(**m) for m in config["markets"]]
-    data = read_rows(out/"scenario_performance.csv")
-    grouped = {(r["case"],r["scenario"],r["policy"]):r for r in data}
-    pairs = {(r["case"],r["scenario"]):r for r in read_rows(out/"paired_ce.csv")
-             if (r["policy"],r["reference"]) == ("robust_analytical","nonrobust_analytical")}
-    precision_file = out/"pinn_precision.csv"
-    precision = (read_rows(precision_file) if precision_file.exists()
-                 else pinn_precision_rows(out,config["primary_seed"]))
-    design, matrix, detail, gains, risk, accuracy, ce_check = [], [], [], [], [], [], []
-    rules = {"nonrobust_analytical":"Non-robust formula", "robust_analytical":"Robust formula",
-             "robust_pinn":"Robust PINN"}
-    for m in markets:
-        group = "A benchmark" if m.case=="A" else "B severe"
-        preference = "Exponential" if m.case=="A" else "CRRA"
-        design.append([group,f"{preference}, γ = {m.gamma:g}",
-                       f"{m.mu-m.radius:.0%} to {m.mu+m.radius:.0%}",f"{m.r:.0%}",f"{m.sigma:.0%}"])
-        for scenario in ("nominal","stress"):
-            rows = [grouped[m.case,scenario,p] for p in rules]
-            market = f'{scenario.title()} ({float(rows[0]["actual_drift"]):.0%})'
-            matrix.append([group,market,*(f'{float(r["monte_carlo_ce"]):.4f}' for r in rows)])
-            g = pairs[m.case,scenario]
-            gains.append([group,market,f'{float(g["analytical_ce_difference"]):+.6f}',
-                          f'{float(g["monte_carlo_ce_difference"]):+.6f}',
-                          f'[{float(g["paired_ci_low"]):+.6f}, {float(g["paired_ci_high"]):+.6f}]'])
-            for r in rows:
-                mean, sd, ce = [f'{float(r[key]):.4f}' for key in
-                                ("monte_carlo_mean_wealth","monte_carlo_sd_wealth","monte_carlo_ce")]
-                exact = f'{float(r["analytical_ce"]):.4f}' if r["analytical_ce"] else "—"
-                detail.append([group,market,rules[r["policy"]],mean,sd,ce,exact])
-                if scenario=="stress" and r["policy"]!="robust_pinn":
-                    risk.append([group,rules[r["policy"]],mean,sd,ce])
-    audited = [r for r in precision if r["check"]=="max_grid_holding_error"]
-    initial = next(r for r in precision if r["check"]=="policy_at_x0"
-                   and r["case"]=="A" and float(r["time"])==0)
-    for r in [initial,*audited]:
-        radius = 100*float(r["radius"])
-        name = f'{r["case"]} · {radius:g} pp' + (" (initial)" if r is initial else "")
-        delta = float(r["pinn_minus_formula"])
-        accuracy.append([name,f'{float(r["time"]):.4g}, {float(r["wealth"]):.5g}',
-                         r["robust_formula"],r["robust_pinn"],f"{delta:+.5e}" if delta else "0"])
-    for r in precision:
-        if r["metric"]=="monte_carlo_ce":
-            ce_check.append([r["case"],r["scenario"].title(),r["robust_formula"],r["robust_pinn"],r["pinn_minus_formula"]])
-    return {
-        "design": (["Case","Utility","Stock drift range","Bank rate","Stock volatility"],design),
-        "matrix": (["Case","Market (stock drift)","Non-robust formula","Robust formula","Robust PINN"],matrix),
-        "detail": (["Case","Market","Rule","Mean wealth","SD","Simulated CE","Exact CE"],detail),
-        "risk": (["Case","Rule","Mean wealth","Wealth SD","Simulated CE"],risk),
-        "gains": (["Case","Market","Exact gain","Simulated gain","Paired 95% interval"],gains),
-        "accuracy": (["Case and radius","Time, wealth","Robust formula","Robust PINN","PINN − formula"],accuracy),
-        "ce_check": (["Case","Market","Robust formula CE","Robust PINN CE","PINN − formula"],ce_check),
-    }
-
-
 def show_notebook_results(out):
+    """Show the economic comparisons first, with numerical detail in the CSVs."""
     from html import escape
     from IPython.display import HTML, Image, Markdown, display
 
-    tables = report_tables(out)
+    d = json.loads((out / "presentation_data.json").read_text(encoding="utf-8"))
+    markets = {m["case"]: Market(**m) for m in d["markets"]}
+    a, b = markets["A"], markets["B"]
 
-    def figure(title, name, caption):
+    def table(title, heads, body, explanation):
         display(Markdown("### " + title))
-        display(Image(filename=str(out/(name+".png")),width=920))
-        display(Markdown(caption))
+        columns = "".join(f"<th scope='col'>{escape(h)}</th>" for h in heads)
+        lines = []
+        for row in body:
+            first, *values = row
+            cells = "".join(f"<td>{escape(v)}</td>" for v in values)
+            lines.append(f"<tr><th scope='row'>{escape(first)}</th>{cells}</tr>")
+        display(HTML("<div style='overflow-x:auto'><table style='font-variant-numeric:tabular-nums'>"
+                     f"<thead><tr>{columns}</tr></thead><tbody>{''.join(lines)}</tbody></table></div>"))
+        display(Markdown(explanation))
 
-    def table(title, key):
-        headers, rows = tables[key]
-        head = "".join(f"<th scope='col'>{escape(h)}</th>" for h in headers)
-        body = "".join("<tr>" + "".join(f"<td>{escape(v)}</td>" for v in row) + "</tr>" for row in rows)
-        display(Markdown("### "+title))
-        display(HTML("<div style='overflow-x:auto'><table style='font-size:14px; font-variant-numeric:tabular-nums'>"
-                     f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"))
+    def figure(title, name, explanation):
+        display(Markdown("### " + title))
+        display(Image(filename=str(out / (name + ".png")), width=880))
+        display(Markdown(explanation))
 
-    table("Table 1 · A is the benchmark and B is the severe case", "design")
-    figure("Figure 1 · How much stock does each case give up?", "case_ab_initial_positions",
-           "Amounts use the same initial wealth of 100. Each percentage reduction is measured against that case’s own non-robust position.")
-    figure("Figure 2 · Score each preselected rule in two markets", "scenario_ce_gaps",
-           "The figure shows exact CE differences. A positive value favors the robust rule. "
-           "Each rule is fixed before either market is evaluated.")
-    table("Table 2 · Terminal wealth and certainty equivalent (CE), all 12 outcomes", "detail")
-    figure("Figure 3 · Change the uncertainty and recalculate the initial decision", "case_ab_uncertainty",
-           "For each case, 100% means its stock holding at zero drift uncertainty. Only the radius changes within a curve. "
-           "The filled markers identify the two assigned cases.")
-    table("Table 3 · What changes in the stressed market?", "risk")
-    table("Table 4 · Robust minus non-robust CE, with sampling uncertainty", "gains")
-    display(Markdown("## Solver checks"))
-    figure("Appendix A · Can the PINN recover the benchmark policy over time?", "case_a_policy",
-           "At wealth 100 the top panel connects all 51 PINN evaluations. Each lower-panel mark is the signed error at one time.")
-    figure("Appendix B · Does the PINN track the exit from stocks?", "case_b_radius",
-           "Stock weight is measured as a percentage of total wealth. The four open circles mark the separately fitted radii.")
-    table("Table 5 · Matched policy estimates at full precision", "accuracy")
-    display(Markdown("A uses wealth units. B uses a fraction of wealth from 0 to 1. After the initial row, each row "
-                     "is the state with the largest absolute holding error on that model’s independent evaluation grid."))
-    table("Table 6 · Simulated CE at full stored precision", "ce_check")
+    common = {(r["case"], r["radius"]): r for r in d["common"]}
+    radii = sorted({r["radius"] for r in d["common"]})
+    comparison = []
+    for market in (a, b):
+        row = ["A · mild benchmark" if market.case == "A" else "B · severe stress test"]
+        for radius in radii:
+            entry = common[market.case, radius]
+            amount = f"{entry['amount']:.4f}"
+            row.append(amount + (" (assigned)" if entry["assigned"] else ""))
+        row.append(f"{100*abs(market.mu-market.r):g} pp")
+        comparison.append(row)
+    start = d["initial"][0]
+    table("How much of the initial 100 goes into stock?",
+          ["Case"] + [f"Radius {100*r:g} pp" for r in radii] + ["Exit threshold"],
+          comparison,
+          f"Read across a row to change only the radius. The marked cells are the assigned cases. "
+          f"In A, moving {start['cut_amount']:.4f} to the bank cuts the stock share by "
+          f"{start['cut_wealth_pp']:.4f} percentage points of total wealth, or "
+          f"{start['cut_stock_pct']:.2f}% of A’s original stock position. "
+          "Across rows the bank rate, volatility and investor preferences also change.")
+
+    figure("Does the neural solver reproduce the benchmark A decision?", "case_a_policy",
+           "The physics-informed neural network (PINN) is trained on the control equation. "
+           "Its circles show every fifth evaluated time at the same wealth as the formula. "
+           "The two lines are the rules for ignoring and allowing drift uncertainty.")
+    below = next(r for r in d["solver"] if r["case"] == "B" and r["radius"] < b.radius)
+    figure("How close can B get to the exit and still hold stock?", "case_b_radius",
+           f"At {100*below['radius']:g} points the worst expected stock return is "
+           f"{b.mu-below['radius']:.1%}, just above the bank’s {b.r:.0%}. "
+           f"The PINN recovers a {100*below['pinn']:.4f}% stock holding. At {100*b.radius:g} "
+           "points the model sets the holding to zero. The right panel enlarges the marked threshold region.")
+
+    def policy_name(row):
+        return ("Non-robust" if row["policy"] == "nonrobust" else "Robust") + f" · {row['fraction']:.2%} stock"
+
+    stressed = d["b_stress"]
+    display(Markdown("### How much sure year-end wealth would B accept for the risky investment?\n"
+                     "The **certainty equivalent (CE)** is the guaranteed sum B values as highly as the investment."))
+    table("Same theoretical average, different risks in stressed B",
+          ["Fixed B rule", "Theoretical mean", "Theoretical SD", "Exact CE"],
+          [[policy_name(r), f"{r['mean']:.4f}", f"{r['sd']:.4f}", f"{r['ce']:.4f}"] for r in stressed],
+          f"Each row uses the same {stressed[0]['evaluation_drift']:.0%} stock drift. SD measures the spread of outcomes. "
+          f"B values the sure bank outcome {stressed[1]['ce']-stressed[0]['ce']:.4f} wealth units more, "
+          "although the two averages agree. Apply B’s utility to each wealth outcome, average the scores, "
+          "then find the sure sum with that score: $U(\\mathrm{CE})=E[U(X_T)]$.")
+
+    table("What changes when we score the same B rule in two markets?",
+          ["Fixed B rule", f"Nominal drift {b.mu:.0%} · exact CE", f"Stress drift {b.mu-b.radius:.0%} · exact CE"],
+          [[policy_name(r), f"{r['nominal_ce']:.4f}", f"{r['stress_ce']:.4f}"] for r in d["b_matrix"]],
+          "Read across to change the evaluation market while holding the stock rule fixed. "
+          "Read down to compare two rules in one market. With zero exposure the bank outcome is certain.")
+
+    by_market = {(r["case"], r["scenario"]): r["gap"] for r in d["gaps"]}
+    table("What does robustness cost or protect?",
+          ["Case", "Nominal market", "Stressed market"],
+          [[case, f"{by_market[case,'nominal']:+.4f}", f"{by_market[case,'stress']:+.4f}"] for case in markets],
+          "Each signed number is exact robust CE minus exact non-robust CE in the same market, in year-end "
+          "wealth units. A positive difference favors the robust rule. Each case uses its own utility.")
+
+    checks = []
+    for row in d["solver"]:
+        fraction = row["case"] == "B"
+        scale = 100 if fraction else 1
+        checks.append([f"{row['case']} · {100*row['radius']:g} pp",
+                       "% of wealth" if fraction else "wealth units",
+                       f"{scale*row['formula']:.4f}", f"{scale*row['pinn']:.4f}"])
+    table("Which stock choices did the PINN reproduce at the same state?",
+          ["Case and radius", "Holding unit", "Robust formula", "Robust PINN"],
+          checks,
+          f"All three rows use time 0 and wealth {a.x0:g}. The positive holdings test recovery from value "
+          "derivatives. The zero branch follows from the model. The transformed correction is constant in "
+          "these benchmarks, which helps explain the high precision. "
+          "The full 12 evaluations are in `scenario_performance.csv`, full-precision checks in "
+          "`pinn_precision.csv` and paired simulation intervals in `paired_ce.csv`.")
 
 
 def main(argv=None):
