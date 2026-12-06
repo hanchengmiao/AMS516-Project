@@ -164,7 +164,7 @@ The only training objective is the mean of $(R/s)^2$. Full mode uses 220 fresh b
 
 The training box is $t\in[0,1]$, $x\in[60,140]$. For every fit we evaluate an independent 31 × 49 in-box grid and two exterior bands $[40,59.5]$ and $[140.5,180]$, with 31 times and 25 wealth points per band. A training floor of $10^{-12}$ guards $D$ for nonzero $b$. Evaluation reports the raw $Q_x$, $D$, nonfinite counts and the number of points that would need the floor. When $b=0$, the risky term and the policy are set to zero before division. Both signs are still checked.
 
-All 33,759independent evaluations across 11 fits, including 17,050 extrapolation points, passed both shape checks. Training floor hits, evaluation points that would trigger the floor, and nonfinite evaluation counts were all zero. On the exterior grid the smallest $Q_x$ was 5.556e-03, the smallest $D$ was 9.259e-05 and the largest absolute CE error was 8.527e-14. [Pointwise values and derivatives](results/grid_values.csv) · [Grid summaries](results/grid_diagnostics.csv) · [Training guard counts](results/training_counts.csv)
+All 33,759 independent evaluations across 11 fits, including 17,050 extrapolation points, passed both shape checks. Training floor hits, evaluation points that would trigger the floor, and nonfinite evaluation counts were all zero. On the exterior grid the smallest $Q_x$ was 5.556e-03, the smallest $D$ was 9.259e-05 and the largest absolute CE error was 8.527e-14. [Pointwise values and derivatives](results/grid_values.csv) · [Grid summaries](results/grid_diagnostics.csv) · [Training guard counts](results/training_counts.csv)
 
 Across seeds 516, 517 and 518, A’s maximum in-box policy error was 4.441e-16 wealth units in every run. In B the corresponding fraction errors ranged from 8.327e-17 to 1.110e-16 at 4 points and from 1.735e-18 to 2.602e-18 at 7.9 points. These errors approach floating-point roundoff. For these constant-coefficient problems the residual correction happens to be constant after the known bank term is removed. The output layer can represent it exactly. Accuracy on the finite grid does not establish global accuracy for other wealth levels, utilities or stochastic coefficients. [A stock amount over time](results/case_a_policy.png) · [Underlying A curve](results/case_a_policy.csv)
 
@@ -186,6 +186,6 @@ C_A=X_0 e^{rT}+T[h(m-r)-\tfrac12\gamma\sigma^2h^2],\qquad
 C_B=X_0\exp\{T[r+\alpha(m-r)-\tfrac12\gamma\sigma^2\alpha^2]\}.
 $$
 
-The paired 95% intervals usethe difference in CE influence functions on the same paths. For A the influence is $-(w/\bar w-1)/\gamma$ with $w=\exp(-\gamma X_T)$. For B it is $\widehat C(w/\bar w-1)/(1-\gamma)$ with $w=X_T^{1-\gamma}$. The estimator uses shifted logarithms for stability. The paired standard error is the sample standard deviation of the pathwise influence difference divided by $\sqrt n$.
+The paired 95% intervals use the difference in CE influence functions on the same paths. For A the influence is $-(w/\bar w-1)/\gamma$ with $w=\exp(-\gamma X_T)$. For B it is $\widehat C(w/\bar w-1)/(1-\gamma)$ with $w=X_T^{1-\gamma}$. The estimator uses shifted logarithms for stability. The paired standard error is the sample standard deviation of the pathwise influence difference divided by $\sqrt n$.
 
 </details>
