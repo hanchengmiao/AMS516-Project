@@ -6,6 +6,8 @@ With 100 to invest for one year, how much should go into a stock when its estima
 
 [Read the slides (PDF)](slides/AMS516_Topic14_Slides.pdf) · [Download the editable PowerPoint](slides/AMS516_Topic14_Slides.pptx) · [Inspect the results appendix (PDF)](slides/AMS516_Results_Appendix.pdf) · [Open the executed notebook](AMS516_Topic14.ipynb) · [Copy the single Python file](ams516_topic14.py)
 
+Slides 2–5 introduce the two assigned cases, their evaluation markets, and the three implementations of two investment rules. **Slide 6 maps all twelve evaluations. Slide 9 fills the same cells with simulated scores.** Follow row 10 to see how B’s non-robust formula performs when the stock averages 2%. [All twelve data rows](results/scenario_performance.csv)
+
 ## How much goes into stock?
 
 Each entry is **money in stock out of the same initial 100**. Read across a row to change the allowed error in the expected stock return while keeping the investor, bank rate and volatility fixed. Read down a column to compare the two investors at the same error radius. A percentage point (pp) measures a difference between rates.
