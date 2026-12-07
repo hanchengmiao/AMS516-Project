@@ -1,5 +1,7 @@
 """AMS 516, Topic 14. Robust portfolio choice under drift uncertainty.
 
+Hancheng Miao and Daniel Cui
+
 Run as a script with --self-test or --mode quick/full, or paste into one
 Jupyter code cell. The PINN trains on the PDE and terminal condition.
 """
@@ -702,8 +704,89 @@ def presentation_data(out):
                 scenario_statistics=stats)
 
 
+def plot_stress_distribution(bins, policies):
+    """Show the risky terminal-wealth distribution and the certain bank balance."""
+    stock, bank = policies
+    left = np.array([float(row["left"]) for row in bins])
+    width = np.array([float(row["right"]) for row in bins]) - left
+    shares = [100 * float(row["share"]) for row in bins]
+    paths = sum(int(row["paths"]) for row in bins)
+    fig, ax = plt.subplots(figsize=(9.8, 4.3), layout="constrained")
+    ax.bar(left, shares, width=width, align="edge", color="#526c7a",
+           edgecolor="white", linewidth=.45,
+           label=f"{stock['fraction']:.2%} stock · {paths:,} simulated paths")
+    ax.axvline(bank["mean"], color="#006b64", lw=2.5, ls="--",
+               label=f"All bank · every path ends at {bank['mean']:.4f}")
+    ax.set(title=f"B at a {stock['evaluation_drift']:.0%} stock drift",
+           xlabel="Year-end wealth (initial wealth = 100)",
+           ylabel=f"Paths per {width[0]:g}-unit bin (%)", ylim=(0, max(shares) * 1.24))
+    ax.grid(axis="y")
+    ax.legend(loc="upper right", frameon=False, fontsize=10.5)
+    return fig
+
+
+def b_drift_scores(market):
+    """Value the same two stock fractions at each evaluation drift."""
+    nominal = replace(market, radius=0.0)
+    return [dict(stock_drift=float(drift),
+                 nonrobust_fraction=nominal.b / (market.gamma * market.sigma**2),
+                 robust_fraction=market.b / (market.gamma * market.sigma**2),
+                 nonrobust_ce=fixed_policy_ce(nominal, drift),
+                 robust_ce=fixed_policy_ce(market, drift))
+            for drift in np.linspace(market.mu - market.radius, market.mu, 81)]
+
+
+def plot_drift_scores(rows):
+    drift = [100 * row["stock_drift"] for row in rows]
+    fig, ax = plt.subplots(figsize=(9.8, 4.3), layout="constrained")
+    for rule, label, color, style in (("nonrobust", "Non-robust", "#20383f", "-"),
+                                       ("robust", "Robust", "#006b64", "--")):
+        scores = [row[rule + "_ce"] for row in rows]
+        ax.plot(drift, scores, style, color=color, lw=2.5,
+                label=f"{label} · fixed {rows[0][rule + '_fraction']:.2%} in stock")
+        ax.scatter([drift[0], drift[-1]], [scores[0], scores[-1]], color=color, s=26)
+    tie = min(rows, key=lambda row: abs(row["nonrobust_ce"] - row["robust_ce"]))
+    if math.isclose(tie["nonrobust_ce"], tie["robust_ce"], rel_tol=1e-12):
+        x, y = 100 * tie["stock_drift"], tie["robust_ce"]
+        ax.scatter([x], [y], s=60, color="white", edgecolor="#006b64", linewidth=2, zorder=4)
+        ax.annotate(f"Equal value at {x:g}% drift", (x, y), xytext=(8, -28),
+                    textcoords="offset points", color="#006b64", fontsize=11)
+    ax.set(title="B changes evaluation market with both rules fixed",
+           xlabel="Average annual stock return used to score the rules (%)",
+           ylabel="Exact year-end certainty equivalent", xticks=drift[::20])
+    ax.grid(axis="y")
+    ax.legend(loc="upper left", frameon=False, fontsize=11)
+    return fig
+
+
+def plot_paired_gains(rows):
+    """Give each case its own labeled axis so the small A intervals stay visible."""
+    fig, panels = plt.subplots(1, 2, figsize=(11.8, 4.3), layout="constrained")
+    fig.suptitle("How precisely does simulation measure the gain from robustness?",
+                 fontsize=15, fontweight="bold")
+    for case, subtitle, ax in zip(("A", "B"), ("benchmark", "stress test"), panels):
+        selected = [row for row in rows if row["case"] == case]
+        extent = max(abs(row[key]) for row in selected for key in ("ci_low", "ci_high"))
+        ax.axvline(0, ls="--", color="#697c82", lw=1)
+        for row in selected:
+            y = 1 if row["scenario"] == "nominal" else 0
+            lo, estimate, hi = row["ci_low"], row["mc_gap"], row["ci_high"]
+            ax.errorbar(estimate, y, xerr=[[estimate - lo], [hi - estimate]],
+                        fmt="o", capsize=6, color="#006b64", lw=2.4)
+            ax.annotate(f"[{lo:+.4f}, {hi:+.4f}]", (estimate, y),
+                        xytext=(0, 12), textcoords="offset points", ha="center", fontsize=10)
+        ax.set(title=f"{case} · {subtitle}", yticks=[0, 1], yticklabels=["Stress", "Nominal"],
+               xlabel="Robust CE minus non-robust CE (wealth units)",
+               xlim=(-1.65 * extent, 1.65 * extent), ylim=(-.65, 1.65))
+        ax.tick_params(axis="y", length=0)
+        ax.grid(axis="x")
+    fig.supxlabel("Dot = paired simulation estimate. Whisker = 95% interval. Each panel uses its own scale.",
+                  fontsize=11)
+    return fig
+
+
 def plot_csvs(out, report=None):
-    """Plot the benchmark policy and B's exit threshold from the reported data."""
+    """Export the policy checks and economic comparisons from this run."""
     out = Path(out)
     if report is None:
         report = presentation_data(out)
@@ -769,6 +852,13 @@ def plot_csvs(out, report=None):
                            textcoords="offset points", color=teal, fontsize=12)
         fig.legend(*whole.get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False)
         save(fig, "case_b_radius")
+
+        drift_scores = b_drift_scores(markets["B"])
+        write_rows(out / "case_b_fixed_rules_by_drift.csv", drift_scores)
+        save(plot_stress_distribution(read_rows(out / "case_b_stress_histogram.csv"),
+                                      report["b_stress"]), "case_b_stress_distribution")
+        save(plot_drift_scores(drift_scores), "case_b_fixed_rules_by_drift")
+        save(plot_paired_gains(report["gaps"]), "paired_ce_intervals")
 
 
 def run(mode, seed, out):
@@ -950,12 +1040,18 @@ def show_notebook_results(out):
           f"B values the sure bank outcome {stressed[1]['ce']-stressed[0]['ce']:.4f} wealth units more, "
           "although the two averages agree. Apply B’s utility to each wealth outcome, average the scores, "
           "then find the sure sum with that score: $U(\\mathrm{CE})=E[U(X_T)]$.")
+    figure("Where do the simulated year-end balances land?", "case_b_stress_distribution",
+           "Each bar groups terminal balances from the fixed stock rule. The vertical line marks "
+           "the balance earned on every all-bank path. Both rules have the same theoretical mean.")
 
     table("What changes when we score the same B rule in two markets?",
           ["Fixed B rule", f"Nominal drift {b.mu:.0%} · exact CE", f"Stress drift {b.mu-b.radius:.0%} · exact CE"],
           [[policy_name(r), f"{r['nominal_ce']:.4f}", f"{r['stress_ce']:.4f}"] for r in d["b_matrix"]],
           "Read across to change the evaluation market while holding the stock rule fixed. "
           "Read down to compare two rules in one market. With zero exposure the bank outcome is certain.")
+    figure("At what stock drift do the two fixed B rules have equal value?", "case_b_fixed_rules_by_drift",
+           "The horizontal axis changes the evaluation drift. Both stock fractions stay fixed. "
+           "Between the two assigned markets, the exact curves meet at a 6% stock drift.")
 
     by_market = {(r["case"], r["scenario"]): r["gap"] for r in d["gaps"]}
     table("What does robustness cost or protect?",
@@ -963,6 +1059,9 @@ def show_notebook_results(out):
           [[case, f"{by_market[case,'nominal']:+.4f}", f"{by_market[case,'stress']:+.4f}"] for case in markets],
           "Each signed number is exact robust CE minus exact non-robust CE in the same market, in year-end "
           "wealth units. A positive difference favors the robust rule. Each case uses its own utility.")
+    figure("Can the paired simulation distinguish the gains from zero?", "paired_ce_intervals",
+           "Read each interval against zero within its own panel. The intervals measure sampling "
+           "uncertainty in the CE difference. Their signs show which rule scores higher in each market.")
 
     checks = []
     for row in d["solver"]:

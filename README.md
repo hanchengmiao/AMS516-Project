@@ -1,6 +1,6 @@
 # Robust Portfolio Choice under Drift Uncertainty
 
-**Hancheng Miao · Stony Brook University · AMS 516 · Topic 14**
+**Hancheng Miao and Daniel Cui · Stony Brook University · AMS 516 · Topic 14**
 
 With 100 to invest for one year, how much should go into a stock when its estimated average return of 10% could be wrong? The investor can put the rest in an interest-bearing bank account. **A is the course benchmark** for checking the numerical solver. **B is the stress test** for what happens when the stock’s advantage over the bank disappears.
 
@@ -30,7 +30,7 @@ In B’s stressed market the stock and the bank both have a 2% annual expected g
 | Keep 42.67% in stock | 102.0201 | 10.9132 | 100.2938 |
 | Hold everything in the bank | 102.0201 | 0.0000 | 102.0201 |
 
-The stock-holding investor values the risky outcome like a sure **100.2938**. All-bank wealth is a sure **102.0201**. Their difference of **1.7264** measures the improvement in CE. Both strategies have the same expected ending wealth. The sample means and sample standard deviations from Monte Carlo are reported separately in the [results appendix](slides/AMS516_Results_Appendix.pdf).
+The stock-holding investor values the risky outcome like a sure **100.2938**. All-bank wealth is a sure **102.0201**. Their difference of **1.7264** measures the improvement in CE. On slide 13, each bar counts the share of stock-rule paths finishing in a two-unit wealth interval. Every bank path ends at the dashed vertical line. The adjacent table gives the exact values. [Terminal-wealth distribution](results/case_b_stress_distribution.png) · [Histogram counts](results/case_b_stress_histogram.csv) · [Results appendix](slides/AMS516_Results_Appendix.pdf)
 
 ## What changes when we change the market after choosing a rule?
 
@@ -41,6 +41,8 @@ The 8 pp radius in B determines which drift estimates its robust rule must allow
 | Keep 42.67% in stock | 103.7762 | 100.2938 |
 | Hold everything in the bank | 102.0201 | 102.0201 |
 
+Slide 15 keeps these two fractions fixed and scores them over the range between the assigned stress and nominal markets. At a **6% stock drift**, the two exact CEs coincide. Below that drift the bank ranks higher, and above it the 42.67% stock rule ranks higher. The intermediate drifts come from the analytical formula. [Fixed-rule CE curves](results/case_b_fixed_rules_by_drift.png) · [All 81 scoring drifts](results/case_b_fixed_rules_by_drift.csv)
+
 Below, positive values favor the robust rule. These four differences are computed from exact CE values in the **same market**, in units of year-end wealth. The nominal result measures the opportunity cost if the original estimate proves correct.
 
 | Robust CE minus non-robust CE | Nominal market | Stressed market |
@@ -48,7 +50,7 @@ Below, positive values favor the robust rule. These four differences are compute
 | A · benchmark | -0.0050 | +0.0050 |
 | B · stress test | -1.7561 | +1.7264 |
 
-Monte Carlo evaluates the non-robust formula, robust formula and robust PINN on shared random shocks. The robust formula and the robust PINN implement the same economic strategy. Estimates based on the learned rule are labeled Monte Carlo (MC). Paired 95% confidence intervals quantify simulation sampling error. [All twelve simulated outcomes](results/scenario_performance.csv) · [Paired differences and intervals](results/paired_ce.csv)
+Monte Carlo evaluates the non-robust formula, robust formula and robust PINN on shared random shocks. The robust formula and the robust PINN implement the same economic strategy. On slide 17 each dot is a paired Monte Carlo estimate of the CE difference, and the whisker shows a 95% interval for sampling error. Compare each interval with zero within its own panel. A uses a magnified axis so its much smaller effects are visible. [All twelve simulated outcomes](results/scenario_performance.csv) · [Interval plot](results/paired_ce_intervals.png) · [Paired differences and intervals](results/paired_ce.csv)
 
 ## Which results does the network check?
 
