@@ -6,7 +6,7 @@ With 100 to invest for one year, how much should go into a stock when its estima
 
 [Read the slides (PDF)](slides/AMS516_Topic14_Slides.pdf) · [Download the editable PowerPoint](slides/AMS516_Topic14_Slides.pptx) · [Inspect the results appendix (PDF)](slides/AMS516_Results_Appendix.pdf) · [Open the executed notebook](AMS516_Topic14.ipynb) · [Copy the single Python file](ams516_topic14.py)
 
-Slides 2–5 introduce the two assigned cases, their evaluation markets, and the three implementations of two investment rules. **Slide 6 maps all twelve evaluations. Slide 9 fills the same cells with simulated scores.** Follow row 10 to see how B’s non-robust formula performs when the stock averages 2%. [All twelve data rows](results/scenario_performance.csv)
+Slides 1–5 introduce the decision, cases A and B, their evaluation markets, and the three implementations. Slides 6–10 derive the stock holdings, define certainty-equivalent wealth and explain the numerical methods. **Slide 11 maps the twelve evaluations. Results begin on slide 12, and slide 14 fills the same map with all twelve simulated scores.** Slide 22 closes with the two allocation decisions and their trade-off. [All twelve data rows](results/scenario_performance.csv)
 
 ## How much goes into stock?
 
